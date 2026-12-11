@@ -2,7 +2,7 @@
 <html lang="it">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     
     <!-- CONFIGURAZIONI PWA & APP HOME SCREEN (ANDROID & IOS) -->
     <meta name="mobile-web-app-capable" content="yes">
@@ -126,6 +126,21 @@
             background-color: #ef4444 !important;
             color: #ffffff !important;
         }
+        main > section:not(.hidden) { animation: fadeInUp .25s ease-out; }
+        @keyframes fadeInUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+        #toast-box { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 90; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: 92%; max-width: 420px; }
+        .toast-item { background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.35); border: 1px solid #f59e0b; animation: fadeInUp .2s ease-out; }
+        html.dark body { background: #0b1220; color: #e2e8f0; }
+        html.dark .bg-white { background-color: #1e293b !important; }
+        html.dark .bg-slate-100, html.dark .bg-slate-50 { background-color: #162033 !important; }
+        html.dark .bg-slate-200 { background-color: #334155 !important; }
+        html.dark .text-slate-900, html.dark .text-slate-800, html.dark .text-slate-700 { color: #e2e8f0 !important; }
+        html.dark .text-slate-600, html.dark .text-slate-500 { color: #94a3b8 !important; }
+        html.dark .border-slate-200, html.dark .border-slate-300, html.dark .border-slate-100 { border-color: #334155 !important; }
+        html.dark input, html.dark textarea, html.dark select { background-color: #0f172a !important; color: #e2e8f0 !important; }
+        html.dark .bg-amber-50, html.dark .bg-amber-100 { background-color: #3a2a0b !important; }
+        html.dark .text-amber-900, html.dark .text-amber-800 { color: #fde68a !important; }
+        html.dark .hover\:bg-amber-50:hover, html.dark .hover\:bg-slate-100:hover, html.dark .hover\:bg-slate-200:hover { background-color: #3a2a0b !important; }
     </style>
 </head>
 <body class="bg-slate-100 text-slate-900 font-sans min-h-screen flex flex-col text-base sm:text-lg">
@@ -175,27 +190,45 @@
         </div>
     </div>
 
-    <!-- MODALE ADMIN: UTENTI ONLINE IN TEMPO REALE -->
-    <div id="admin-online-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
-        <div class="bg-white w-full max-w-md rounded-2xl shadow-2xl p-6 space-y-4 border border-slate-300">
-            <div class="flex justify-between items-center pb-3 border-b border-slate-200">
-                <h3 class="font-bold text-lg text-slate-900 flex items-center">
-                    <i class="fa-solid fa-users text-emerald-500 mr-2"></i> Utenti Connessi 
-                    <span id="admin-online-count" class="ml-2 px-2.5 py-0.5 bg-emerald-100 text-emerald-800 text-xs font-black rounded-full">0</span>
-                </h3>
-                <button onclick="closeAdminOnlineModal()" class="text-slate-500 hover:text-slate-800 font-bold text-xl px-2">&times;</button>
+    <!-- MODALE NOTE LEGALI, FONTI E PRIVACY -->
+    <div id="note-legali-modal" class="hidden fixed inset-0 z-50 bg-slate-900/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-2xl max-h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-slate-300">
+            <div class="bg-slate-900 text-white px-5 py-4 flex justify-between items-center shadow">
+                <h3 class="font-bold text-base sm:text-lg flex items-center"><i class="fa-solid fa-scale-balanced text-amber-400 mr-2"></i> Note Legali, Fonti e Privacy</h3>
+                <button onclick="closeNoteLegaliModal()" class="text-slate-300 hover:text-white font-bold text-2xl px-2 leading-none">&times;</button>
             </div>
-            <p class="text-xs sm:text-sm text-slate-600">Elenco degli utenti attualmente attivi sull'applicazione (aggiornato in tempo reale):</p>
-            <div id="admin-online-users-list" class="space-y-2 max-h-60 overflow-y-auto p-1 bg-slate-50 rounded-xl border border-slate-200">
-                <p class="text-slate-500 text-xs italic text-center py-4">In ascolto delle connessioni...</p>
+            <div class="p-5 sm:p-6 overflow-y-auto space-y-4 text-slate-700 text-xs sm:text-sm leading-relaxed">
+                <div class="space-y-1.5">
+                    <h4 class="font-bold text-slate-900 text-sm sm:text-base">1. Finalità dell'applicazione e assenza di affiliazione istituzionale</h4>
+                    <p>Questa applicazione è uno strumento di supporto allo studio realizzato a scopo esclusivamente didattico ed esercitativo per la preparazione all'esame del Ruolo dei Conducenti (Taxi / NCC). L'applicazione ha natura privata e indipendente e non è in alcun modo affiliata, patrocinata, autorizzata o collegata al Comune di Milano, alla Camera di Commercio (CCIAA), alla Regione Lombardia o ad altri enti pubblici.</p>
+                </div>
+                <div class="space-y-1.5">
+                    <h4 class="font-bold text-slate-900 text-sm sm:text-base">2. Fonti delle informazioni ed esclusione di responsabilità (Disclaimer)</h4>
+                    <p>I contenuti presenti nell'app (toponomastica urbana, piazze, confluenze, percorsi, strade statali, regolamenti, leggi nazionali e regionali, tariffe e quesiti d'esame) sono stati raccolti, rielaborati e organizzati a partire da documentazione pubblica, testi normativi vigenti e materiale didattico di riferimento.</p>
+                    <p>Sebbene i dati siano curati e aggiornati con la massima attenzione possibile, non si garantisce l'assenza di errori, refusi, omissioni o mancate variazioni derivanti da modifiche alla viabilità, aggiornamenti normativi o variazioni dei programmi d'esame. Per i testi ufficiali fanno sempre fede esclusivamente le fonti istituzionali (Gazzetta Ufficiale, Bollettino Ufficiale della Regione Lombardia, Albo Pretorio e portali ufficiali di Comune e Camera di Commercio). L'autore declina ogni responsabilità per eventuali inesattezze o per l'uso improprio delle informazioni contenute nell'app.</p>
+                </div>
+                <div class="space-y-1.5">
+                    <h4 class="font-bold text-slate-900 text-sm sm:text-base">3. Proprietà intellettuale e Copyright</h4>
+                    <p>La struttura grafica, il codice sorgente, l'organizzazione logica dei contenuti, gli esercizi interattivi e le rielaborazioni originali presenti nell'applicazione sono protetti dalle norme sul diritto d'autore e sono di esclusiva proprietà dello sviluppatore.</p>
+                    <p>È consentito l'utilizzo esclusivamente personale per motivi di studio. È vietata la copia, la distribuzione, la pubblicazione, la modifica o lo sfruttamento commerciale, anche parziale, dei contenuti, dei database e del codice dell'applicazione senza previa autorizzazione scritta dell'autore. Eventuali marchi, nomi di enti o riferimenti normativi citati appartengono ai rispettivi proprietari.</p>
+                </div>
+                <div class="space-y-1.5">
+                    <h4 class="font-bold text-slate-900 text-sm sm:text-base">4. Dati del dispositivo, salvataggio locale e privacy</h4>
+                    <p>L'applicazione è progettata per tutelare la riservatezza dell'utente:</p>
+                    <ul class="list-disc pl-5 space-y-1">
+                        <li><strong>Dati locali sul dispositivo:</strong> i progressi di studio, le statistiche degli esercizi, gli errori da ripassare e le preferenze dell'interfaccia possono essere memorizzati localmente nella memoria del dispositivo/browser (es. IndexedDB o LocalStorage) per garantire il funzionamento dell'app e il salvataggio dei risultati. L'utente può cancellare tali dati in qualsiasi momento svuotando i dati del sito/app dalle impostazioni del proprio browser o dispositivo.</li>
+                        <li><strong>Utilizzo tecnico e anonimo:</strong> eventuali dati tecnici di accesso, presenza o sincronizzazione necessari al funzionamento del servizio e alla sicurezza della piattaforma vengono trattati esclusivamente in forma tecnica/anonima o strettamente funzionale all'erogazione dello strumento didattico, senza alcuna finalità di profilazione commerciale né cessione a terzi.</li>
+                    </ul>
+                </div>
             </div>
-            <div class="flex justify-end pt-2">
-                <button onclick="closeAdminOnlineModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs font-bold transition">Chiudi</button>
+            <div class="bg-slate-50 px-5 py-3 border-t border-slate-200 flex justify-end">
+                <button onclick="closeNoteLegaliModal()" class="px-5 py-2 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs sm:text-sm font-bold transition">Chiudi</button>
             </div>
         </div>
     </div>
+
 <!-- APP PRINCIPALE -->
-    <div id="app-container" class="hidden flex flex-col min-h-screen">
+    <div id="app-container" class="hidden flex flex-col min-h-screen pb-16 sm:pb-0">
         <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
             <div class="max-w-7xl mx-auto px-3 py-3 flex flex-wrap justify-between items-center">
                 <div class="flex items-center space-x-3 cursor-pointer" onclick="goHome()">
@@ -206,9 +239,19 @@
                     </div>
                 </div>
                 <div class="flex items-center gap-2 mt-2 sm:mt-0">
-                    <button onclick="openSegnalazioneModal()" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-2 rounded-lg text-sm transition flex items-center gap-1.5 shadow" title="Invia Segnalazione">
-                        <i class="fa-solid fa-lightbulb"></i> <span class="hidden sm:inline">Segnala / Suggerisci</span>
-                    </button>
+                    <div class="relative" id="header-info-dropdown-wrapper">
+                        <button onclick="toggleInfoMenu(event)" class="bg-amber-500 hover:bg-amber-600 text-white font-bold px-3 py-2 rounded-lg text-sm transition flex items-center gap-1.5 shadow" title="Info e Segnalazioni">
+                            <i class="fa-solid fa-circle-info"></i> <span class="hidden sm:inline">Info & Segnalazioni</span> <i class="fa-solid fa-chevron-down text-xs ml-0.5"></i>
+                        </button>
+                        <div id="header-info-menu" class="hidden absolute right-0 mt-2 w-60 bg-white text-slate-800 rounded-xl shadow-2xl border border-slate-200 py-1.5 z-50">
+                            <button onclick="openSegnalazioneModal(); closeInfoMenu();" class="w-full text-left px-4 py-2.5 hover:bg-amber-50 text-xs sm:text-sm font-bold flex items-center gap-2.5 transition">
+                                <i class="fa-solid fa-lightbulb text-amber-500 w-4 text-center"></i> <span>Segnala / Suggerisci</span>
+                            </button>
+                            <button onclick="openNoteLegaliModal(); closeInfoMenu();" class="w-full text-left px-4 py-2.5 hover:bg-amber-50 text-xs sm:text-sm font-bold flex items-center gap-2.5 border-t border-slate-100 transition">
+                                <i class="fa-solid fa-scale-balanced text-slate-600 w-4 text-center"></i> <span>Note Legali e Privacy</span>
+                            </button>
+                        </div>
+                    </div>
                     <button id="header-install-btn" onclick="installPWA()" class="hidden bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3 py-2 rounded-lg text-sm transition items-center gap-1.5 shadow">
                         <i class="fa-solid fa-download"></i> Installa
                     </button>
@@ -239,6 +282,7 @@
                         <p class="text-sm sm:text-base text-slate-600 font-medium">Seleziona una delle opzioni sottostanti per iniziare a consultare il database o metterti alla prova.</p>
                     </div>
 
+                    <div id="home-stats" class="text-left"></div>
                     <!-- DUE MACRO TASTI PRINCIPALI -->
                     <div id="home-main-menu" class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
                         <button onclick="showPrepMenu()" class="p-6 bg-slate-50 hover:bg-amber-50 border-2 border-slate-200 hover:border-amber-500 rounded-2xl transition flex flex-col items-center text-center group shadow-sm">
@@ -628,20 +672,23 @@
                     <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-3.5 gap-3">
                         <h2 class="text-lg sm:text-2xl font-bold flex items-center"><i class="fa-solid fa-book text-amber-500 mr-2.5"></i> Confluenze Piazze</h2>
                         
-                        <div class="flex items-center gap-2 w-full sm:w-auto flex-wrap">
+                        <div id="piazza-nav-controls" class="hidden items-center gap-2 w-full sm:w-auto flex-wrap">
+                            <button onclick="backToPiazzaList()" class="px-3 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs sm:text-sm font-bold transition flex items-center shadow-sm">
+                                <i class="fa-solid fa-list mr-1.5"></i> Elenco
+                            </button>
                             <button onclick="navigatePiazza(-1)" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs sm:text-sm font-bold transition flex items-center shadow-sm">
                                 <i class="fa-solid fa-chevron-left mr-1"></i> Precedente
                             </button>
                             <button onclick="navigatePiazza(1)" class="px-3 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs sm:text-sm font-bold transition flex items-center shadow-sm">
                                 Successivo <i class="fa-solid fa-chevron-right ml-1"></i>
                             </button>
-                            <button onclick="cycleSortMode()" id="sort-alpha-btn" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs sm:text-sm font-bold border border-slate-300 transition flex items-center shadow-sm">
+                            <button onclick="cycleSortMode()" id="sort-alpha-btn" style="display:none" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs sm:text-sm font-bold border border-slate-300 transition flex items-center shadow-sm">
                                 <i class="fa-solid fa-sort mr-1.5 text-amber-600 text-base"></i> Ordine Originale
                             </button>
                         </div>
                     </div>
                     
-                    <input type="text" id="search-piazza" onkeyup="onSearchPiazzaInput()" placeholder="Cerca piazza, piazzale, largo o via..." class="w-full px-4 py-3 rounded-lg border border-slate-300 text-sm sm:text-base focus:ring-2 focus:ring-amber-500 focus:outline-none mb-4 shadow-sm">
+                    <input type="text" id="search-piazza" onkeyup="onSearchPiazzaInput()" placeholder="Cerca piazza, piazzale o largo..." class="w-full px-4 py-3 rounded-lg border border-slate-300 text-sm sm:text-base focus:ring-2 focus:ring-amber-500 focus:outline-none mb-4 shadow-sm">
                     
                     <div id="street-destination-info" class="hidden mb-4 p-4 bg-amber-50 border border-amber-300 rounded-xl text-amber-900 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 shadow-sm">
                         <div>
@@ -728,17 +775,12 @@
                     <div id="exercise-feedback" class="mt-3 text-center font-bold text-sm sm:text-base"></div>
                 </div>
             </section>
-
-            <!-- SCHEDA ADMIN -->
+<!-- SCHEDA ADMIN -->
             <section id="tab-admin" class="hidden space-y-4">
                 <div class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-200">
                     <div class="flex justify-between items-center mb-4 flex-wrap gap-3 pb-4 border-b border-slate-200">
                         <h2 class="text-lg sm:text-2xl font-bold text-red-600 flex items-center"><i class="fa-solid fa-user-shield mr-2.5"></i> Gestione Database</h2>
                         <div class="flex items-center gap-2.5">
-                            <!-- TASTO AGGIUNTO PER VEDERE GLI UTENTI ONLINE DALL'ADMIN -->
-                            <button onclick="openAdminOnlineModal()" class="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs sm:text-sm font-bold transition flex items-center shadow">
-                                <i class="fa-solid fa-users mr-1.5"></i> Utenti Online
-                            </button>
                             <button onclick="copyAdminAppLink()" class="px-3.5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs sm:text-sm font-bold transition flex items-center shadow">
                                 <i class="fa-solid fa-share-nodes mr-1.5"></i> Condividi Link App
                             </button>
@@ -1017,152 +1059,190 @@
         </main>
     </div>
 <script>
-        // TRACCIAMENTO PRESENZA UTENTI IN TEMPO REALE (HEARTBEAT)
-        let presenceInterval = null;
-        let onlineUsersUnsubscribe = null;
+let adminPwd = localStorage.getItem("milan_admin_pwd") || "taxi2026";
+        let customDescriptions = JSON.parse(localStorage.getItem("milan_custom_descriptions")) || {};
+        let percorsiData = JSON.parse(localStorage.getItem("milan_percorsi_data")) || [];
+        let cerchieData = JSON.parse(localStorage.getItem("milan_cerchie_data")) || [];
+        let regolamentiData = JSON.parse(localStorage.getItem("milan_regolamenti_data")) || [];
+        let stataliDescriptions = JSON.parse(localStorage.getItem("milan_statali_descriptions")) || {};
+        let deferredPrompt = null;
 
-        function startPresenceHeartbeat(userName) {
-            if (presenceInterval) {
-                clearInterval(presenceInterval);
-                presenceInterval = null;
+        // Variabili per stato utente e quiz
+        let isAdmin = false;
+        let currentUserId = null;
+        let currentUserName = null;
+        let allQuizQuestions = [];
+        let activeQuizQuestions = [];
+        let currentQuizIndex = 0;
+        let currentQuizMode = "allenamento";
+        let quizUserAnswers = [];
+        let quizStartTime = 0;
+        let quizTimeSecondsLeft = 1800;
+        let quizTimerInterval = null;
+        let isQuestionAnswered = false;
+
+        // Variabili per navigazione piazze e ordinamento
+        let sortMode = 'default';
+        let currentPiazzaIndex = 0;
+        let piazzaViewMode = 'list';
+
+        // Variabili per audio e riconoscimento vocale
+        let isSpeakingPiazza = false;
+        let isSpeakingPercorso = false;
+        let isListeningExercise = false;
+        let recognitionInstance = null;
+
+        // Variabili per il modal percorsi / cerchie
+        let currentDocumentSteps = [];
+        let isSingleStepMode = false;
+        let currentStepIndex = 0;
+        let currentActiveDocTitle = "";
+        let currentRawDocBuffer = null;
+
+        // Variabili per pan, zoom e tap-to-place nella mappa
+        let mapScale = 1;
+        let mapPanX = 0;
+        let mapPanY = 0;
+        let isDraggingMap = false;
+        let startDragX = 0;
+        let startDragY = 0;
+        let initialPinchDistance = null;
+        let selectedStreetForTap = null;
+
+        // Funzione per stoppare qualsiasi lettura o ascolto vocale in corso
+        function stopAllAudioEngine() {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
             }
-            if (!window.db) return;
+            isSpeakingPiazza = false;
+            isSpeakingPercorso = false;
 
-            const storedIsAdmin = localStorage.getItem("milan_taxi_is_admin") === "true";
-            const driverId = localStorage.getItem("milan_taxi_user_id");
+            const btnText = document.getElementById("tts-btn-text");
+            const btnMic = document.getElementById("btn-tts-piazza");
+            if (btnText) btnText.textContent = "Ascolta";
+            if (btnMic) btnMic.className = "px-3 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow";
 
-            let safeDocId = "";
-            let userDisplayName = "";
+            const pBtnText = document.getElementById("tts-percorso-btn-text");
+            const pBtnMic = document.getElementById("btn-tts-percorso");
+            if (pBtnText) pBtnText.textContent = "Ascolta";
+            if (pBtnMic) pBtnMic.className = "px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-lg text-xs sm:text-sm transition flex items-center gap-1.5 shadow-sm";
 
-            if (storedIsAdmin) {
-                safeDocId = "admin_user";
-                userDisplayName = "Amministratore";
-            } else {
-                if (!driverId || driverId === "admin_user") {
-                    console.warn("⚠️ ID driver mancante.");
-                    return; 
-                }
-                safeDocId = "driver_" + driverId.toString().trim().replace(/[^a-zA-Z0-9_]/g, "_");
-                userDisplayName = userName || currentUserName || localStorage.getItem("milan_taxi_user_name") || "Driver";
+            if (recognitionInstance && isListeningExercise) {
+                try { recognitionInstance.stop(); } catch (e) {}
             }
-
-            const updatePresence = async () => {
-                try {
-                    const presenceRef = window.doc(window.db, "presence", safeDocId);
-                    await window.setDoc(presenceRef, {
-                        userId: safeDocId,
-                        userName: userDisplayName,
-                        lastActive: Date.now(),
-                        isAdmin: storedIsAdmin
-                    }, { merge: true });
-                } catch (e) {
-                    console.error("❌ ERRORE SCRITTURA PRESENZA:", e);
-                }
-            };
-
-            updatePresence();
-            presenceInterval = setInterval(updatePresence, 30000);
+            isListeningExercise = false;
+            const exMicBtn = document.getElementById("btn-mic-exercise");
+            if (exMicBtn) exMicBtn.classList.remove("mic-active");
         }
 
-        async function stopPresenceHeartbeat() {
-            if (presenceInterval) {
-                clearInterval(presenceInterval);
-                presenceInterval = null;
+        // Funzione di ordinamento naturale per numeri e lettere
+        function naturalSort(a, b) {
+            return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
+        }
+
+        // Funzioni per la navigazione home
+        function showPrepMenu() {
+            document.getElementById("home-main-menu").classList.add("hidden");
+            document.getElementById("home-prep-menu").classList.remove("hidden");
+        }
+
+        function backToHomeMain() {
+            document.getElementById("home-prep-menu").classList.add("hidden");
+            document.getElementById("home-main-menu").classList.remove("hidden");
+        }
+
+        // Funzione per cambiare sottoscheda nell'admin
+        function switchAdminSubTab(subTabName) {
+            const panels = document.querySelectorAll('.admin-panel');
+            panels.forEach(p => p.classList.add('hidden'));
+
+            const menuButtons = document.querySelectorAll('[id^="admin-menu-"]');
+            menuButtons.forEach(btn => {
+                btn.classList.remove('bg-red-600', 'text-white', 'shadow-sm');
+                btn.classList.add('bg-white', 'hover:bg-slate-100', 'text-slate-800', 'border', 'border-slate-200');
+            });
+
+            const activePanel = document.getElementById(`admin-panel-${subTabName}`);
+            if (activePanel) activePanel.classList.remove('hidden');
+
+            const activeMenuBtn = document.getElementById(`admin-menu-${subTabName}`);
+            if (activeMenuBtn) {
+                activeMenuBtn.classList.remove('bg-white', 'hover:bg-slate-100', 'text-slate-800', 'border', 'border-slate-200');
+                activeMenuBtn.classList.add('bg-red-600', 'text-white', 'shadow-sm');
             }
-            if (currentUserId && window.db) {
-                try {
-                    const presenceRef = window.doc(window.db, "presence", currentUserId);
-                    await window.deleteDoc(presenceRef);
-                } catch (e) {
-                    console.warn("Errore rimozione presenza:", e);
-                }
+
+            if (subTabName === 'segnalazioni') {
+                loadAdminSegnalazioni();
             }
         }
 
-        function openAdminOnlineModal() {
-            const modal = document.getElementById("admin-online-modal");
-            const container = document.getElementById("admin-online-users-list");
-            const countBadge = document.getElementById("admin-online-count");
-            
-            modal.classList.remove("hidden");
-            container.innerHTML = `<p class="text-slate-500 text-xs italic text-center py-4"><i class="fa-solid fa-spinner fa-spin mr-1"></i> Connessione a Firebase...</p>`;
+        // Funzioni menu a tendina Info & Segnalazioni
+        function toggleInfoMenu(event) {
+            if (event) event.stopPropagation();
+            const menu = document.getElementById("header-info-menu");
+            if (menu) menu.classList.toggle("hidden");
+        }
 
-            if (onlineUsersUnsubscribe) onlineUsersUnsubscribe();
+        function closeInfoMenu() {
+            const menu = document.getElementById("header-info-menu");
+            if (menu) menu.classList.add("hidden");
+        }
 
-            if (!window.db || !window.collection || !window.onSnapshot) {
-                container.innerHTML = `<p class="text-red-500 text-xs font-bold text-center py-4">Firebase non pronto. Riprova tra un secondo.</p>`;
+        document.addEventListener("click", (event) => {
+            const wrapper = document.getElementById("header-info-dropdown-wrapper");
+            const menu = document.getElementById("header-info-menu");
+            if (wrapper && menu && !menu.classList.contains("hidden") && !wrapper.contains(event.target)) {
+                menu.classList.add("hidden");
+            }
+        });
+
+        // Funzioni Note Legali, Fonti e Privacy
+        function openNoteLegaliModal() {
+            document.getElementById("note-legali-modal").classList.remove("hidden");
+        }
+
+        function closeNoteLegaliModal() {
+            document.getElementById("note-legali-modal").classList.add("hidden");
+        }
+
+        // Funzioni segnalazioni
+        function openSegnalazioneModal() {
+            document.getElementById("segnalazione-text").value = "";
+            document.getElementById("segnalazione-modal").classList.remove("hidden");
+        }
+
+        function closeSegnalazioneModal() {
+            document.getElementById("segnalazione-modal").classList.add("hidden");
+        }
+
+        async function submitSegnalazione() {
+            const txt = document.getElementById("segnalazione-text").value.trim();
+            if (!txt) {
+                alert("Per favore scrivi un messaggio prima di inviare.");
                 return;
             }
-
-            const presenceRef = window.collection(window.db, "presence");
-            onlineUsersUnsubscribe = window.onSnapshot(presenceRef, (snapshot) => {
-                const now = Date.now();
-                let activeUsers = [];
-
-                snapshot.forEach(docSnap => {
-                    const data = docSnap.data();
-                    if (data.lastActive && (now - data.lastActive < 90000)) {
-                        activeUsers.push(data);
-                    }
-                });
-
-                countBadge.textContent = activeUsers.length;
-                container.innerHTML = "";
-
-                if (activeUsers.length === 0) {
-                    container.innerHTML = `<p class="text-slate-500 text-xs italic text-center py-4">Nessun utente attualmente connesso.</p>`;
-                    return;
-                }
-
-                activeUsers.forEach(u => {
-                    const item = document.createElement("div");
-                    item.className = "flex justify-between items-center bg-white p-3 rounded-lg border border-slate-200 shadow-sm";
-                    const roleBadge = u.isAdmin 
-                        ? `<span class="px-2 py-0.5 bg-red-100 text-red-700 text-[10px] font-bold rounded">Admin</span>` 
-                        : `<span class="px-2 py-0.5 bg-amber-100 text-amber-800 text-[10px] font-bold rounded">Driver</span>`;
-
-                    item.innerHTML = `
-                        <div class="flex items-center space-x-2">
-                            <span class="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse"></span>
-                            <span class="font-bold text-slate-800 text-xs sm:text-sm">${u.userName || 'Utente'}</span>
-                        </div>
-                        <div>${roleBadge}</div>
-                    `;
-                    container.appendChild(item);
-                });
-            }, (error) => {
-                console.error("Errore snapshot presenza:", error);
-                container.innerHTML = `<p class="text-red-500 text-xs font-bold text-center py-4">Errore durante la lettura degli utenti in tempo reale.</p>`;
-            });
-        }
-
-        function closeAdminOnlineModal() {
-            if (onlineUsersUnsubscribe) {
-                onlineUsersUnsubscribe();
-                onlineUsersUnsubscribe = null;
+            if (!window.db || !window.addDoc || !window.collection) {
+                alert("Connessione a Firebase non ancora disponibile. Riprova tra un secondo.");
+                return;
             }
-            document.getElementById("admin-online-modal").classList.add("hidden");
+            try {
+                const now = new Date();
+                const dateStr = now.toLocaleString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+                await window.addDoc(window.collection(window.db, "segnalazioni"), {
+                    testo: txt,
+                    data: dateStr,
+                    timestamp: Date.now()
+                });
+                closeSegnalazioneModal();
+                alert("Grazie per il tuo contributo! Segnalazione inviata con successo.");
+            } catch (err) {
+                console.error("Errore invio segnalazione:", err);
+                alert("Errore durante l'invio del messaggio. Riprova più tardi.");
+            }
         }
 
-        // Funzioni IndexedDB per la gestione dei file senza limiti di 5MB
-        function openDatabase() {
-            return new Promise((resolve, reject) => {
-                const request = indexedDB.open("TaxiAppFilesDB", 1);
-                request.onerror = () => reject(request.error);
-                request.onsuccess = () => resolve(request.result);
-                request.onupgradeneeded = (event) => {
-                    const db = event.target.result;
-                    if (!db.objectStoreNames.contains("wordFiles")) {
-                        db.createObjectStore("wordFiles", { keyPath: "id" });
-                    }
-                };
-            });
-        }
-
+        // --- FUNZIONI DI UTILITÀ E MIGRAZIONE INDEXEDDB ---
         function dataURLToBlob(dataURL) {
-            if (!dataURL.startsWith('data:')) {
-                return new Blob([dataURL], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' });
-            }
             const parts = dataURL.split(';base64,');
             const contentType = parts[0].split(':')[1];
             const raw = window.atob(parts[1]);
@@ -1174,202 +1254,117 @@
             return new Blob([uInt8Array], { type: contentType });
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            const btnMigrate = document.getElementById('btnMigrateFiles');
-            if (btnMigrate) {
-                btnMigrate.addEventListener('click', async () => {
-                    const statusDiv = document.getElementById('migrationStatus');
-                    statusDiv.textContent = "⏳ Migrazione in corso...";
-                    statusDiv.style.color = "orange";
+        function openDatabase() {
+            return new Promise((resolve, reject) => {
+                const request = indexedDB.open("TaxiAppDatabase", 1);
+                request.onupgradeneeded = (event) => {
+                    const db = event.target.result;
+                    if (!db.objectStoreNames.contains("wordFiles")) {
+                        db.createObjectStore("wordFiles");
+                    }
+                };
+                request.onsuccess = (event) => resolve(event.target.result);
+                request.onerror = (event) => reject(event.target.error);
+            });
+        }
 
+        async function migrateFilesToIndexedDB() {
+            const statusDiv = document.getElementById('migrationStatus');
+            const btn = document.getElementById('btnMigrateFiles');
+            if (btn) btn.disabled = true;
+            if (statusDiv) {
+                statusDiv.className = "text-xs font-bold mt-1 text-amber-800";
+                statusDiv.innerHTML = '⏳ Migrazione dei file in corso...';
+            }
+
+            try {
+                const db = await openDatabase();
+                const transaction = db.transaction("wordFiles", "readwrite");
+                const store = transaction.objectStore("wordFiles");
+                let migratedCount = 0;
+
+                const keysToMigrate = Object.keys(localStorage).filter(key =>
+                    key.startsWith("milan_percorsi_data") ||
+                    key.startsWith("milan_cerchie_data") ||
+                    key.startsWith("milan_regolamenti_data")
+                );
+
+                for (const key of keysToMigrate) {
+                    const rawValue = localStorage.getItem(key);
                     try {
-                        const db = await openDatabase();
-                        let migratedCount = 0;
-
-                        const storageKeys = [
-                            { key: "milan_regolamenti_data", type: "regolamento" },
-                            { key: "milan_percorsi_data", type: "percorso" },
-                            { key: "milan_cerchie_data", type: "cerchia" }
-                        ];
-
-                        for (const item of storageKeys) {
-                            const rawData = localStorage.getItem(item.key);
-                            if (!rawData) continue;
-
-                            let parsedList = [];
-                            try { parsedList = JSON.parse(rawData); } catch (e) { continue; }
-                            if (!Array.isArray(parsedList)) continue;
-
-                            let modified = false;
-                            for (let entry of parsedList) {
-                                if (entry.fileData && typeof entry.fileData === 'string' && entry.fileData.startsWith('data:')) {
-                                    const blob = dataURLToBlob(entry.fileData);
-                                    const recordId = `${item.key}_${entry.id || entry.title}`;
-
-                                    await new Promise((resolve, reject) => {
-                                        const transaction = db.transaction("wordFiles", "readwrite");
-                                        const store = transaction.objectStore("wordFiles");
-                                        const record = { id: recordId, name: entry.fileName || entry.title, file: blob, uploadDate: new Date() };
-                                        const request = store.put(record);
-                                        request.onsuccess = () => resolve();
-                                        request.onerror = () => reject(request.error);
+                        let parsed = JSON.parse(rawValue);
+                        if (Array.isArray(parsed)) {
+                            let modifiedArray = false;
+                            for (let i = 0; i < parsed.length; i++) {
+                                if (parsed[i] && parsed[i].fileData && typeof parsed[i].fileData === 'string' && parsed[i].fileData.startsWith('data:')) {
+                                    const blob = dataURLToBlob(parsed[i].fileData);
+                                    const uniqueFileKey = `${key}_${parsed[i].id || parsed[i].title || i}`;
+                                    await new Promise((res, rej) => {
+                                        const req = store.put({ file: blob, name: parsed[i].fileName || parsed[i].title, type: blob.type, timestamp: Date.now() }, uniqueFileKey);
+                                        req.onsuccess = () => res();
+                                        req.onerror = () => rej(req.error);
                                     });
-
-                                    entry.fileData = ""; 
-                                    modified = true;
+                                    delete parsed[i].fileData;
+                                    modifiedArray = true;
                                     migratedCount++;
                                 }
                             }
-
-                            if (modified) {
-                                localStorage.setItem(item.key, JSON.stringify(parsedList));
+                            if (modifiedArray) {
+                                localStorage.setItem(key, JSON.stringify(parsed));
                             }
+                        } else if (typeof rawValue === 'string' && rawValue.startsWith('data:')) {
+                            const blob = dataURLToBlob(rawValue);
+                            await new Promise((res, rej) => {
+                                const req = store.put({ file: blob, type: blob.type, timestamp: Date.now() }, key);
+                                req.onsuccess = () => res();
+                                req.onerror = () => rej(req.error);
+                            });
+                            localStorage.removeItem(key);
+                            migratedCount++;
                         }
-
-                        statusDiv.textContent = `✅ Migrazione completata! Spostati ${migratedCount} file in IndexedDB.`;
-                        statusDiv.style.color = "green";
-                    } catch (error) {
-                        console.error("Errore migrazione:", error);
-                        statusDiv.textContent = "❌ Errore durante la migrazione.";
-                        statusDiv.style.color = "red";
+                    } catch (e) {
+                        if (typeof rawValue === 'string' && rawValue.startsWith('data:')) {
+                            const blob = dataURLToBlob(rawValue);
+                            await new Promise((res, rej) => {
+                                const req = store.put({ file: blob, type: blob.type, timestamp: Date.now() }, key);
+                                req.onsuccess = () => res();
+                                req.onerror = () => rej(req.error);
+                            });
+                            localStorage.removeItem(key);
+                            migratedCount++;
+                        }
                     }
+                }
+
+                await new Promise((resolve, reject) => {
+                    transaction.oncomplete = () => resolve();
+                    transaction.onerror = () => reject(transaction.error);
                 });
+
+                if (statusDiv) {
+                    statusDiv.className = "text-xs font-bold mt-1 text-emerald-700";
+                    statusDiv.innerHTML = `✅ Migrazione completata con successo! Spostati ${migratedCount} file su IndexedDB.`;
+                }
+            } catch (err) {
+                console.error("Errore durante la migrazione:", err);
+                if (statusDiv) {
+                    statusDiv.className = "text-xs font-bold mt-1 text-red-600";
+                    statusDiv.innerHTML = '❌ Errore durante la migrazione dei file.';
+                }
+            } finally {
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const btnMigrate = document.getElementById('btnMigrateFiles');
+            if (btnMigrate) {
+                btnMigrate.addEventListener('click', migrateFilesToIndexedDB);
             }
         });
-
-        const CURRENT_APP_VERSION = "1.1.0"; // Versione corrente della tua app
-        let adminPwd = localStorage.getItem("milan_admin_pwd") || "admin_taxi_2026";
-        let customDescriptions = JSON.parse(localStorage.getItem("milan_custom_descriptions")) || {};
-        let percorsiData = JSON.parse(localStorage.getItem("milan_percorsi_data")) || [];
-        let cerchieData = JSON.parse(localStorage.getItem("milan_cerchie_data")) || [];
-        let regolamentiData = JSON.parse(localStorage.getItem("milan_regolamenti_data")) || [
-            { id: 1, title: "Regolamento Servizio Taxi Comune di Milano", fileData: "", fileName: "regolamento.docx" }
-        ];
-        let stataliDescriptions = JSON.parse(localStorage.getItem("milan_statali_descriptions")) || {};
-        let isAdmin = false;
-        let currentUserId = null;
-        let currentUserName = null;
-        
-        let sortMode = 'default';
-        let selectedStreetForTap = null;
-        let deferredPrompt = null;
-
-        let currentPiazzaIndex = 0;
-        let isSpeakingPiazza = false;
-        let isSpeakingPercorso = false;
-
-        let recognitionInstance = null;
-        let isListeningExercise = false;
-
-        let currentDocumentSteps = [];
-        let currentStepIndex = 0;
-        let isSingleStepMode = false;
-        let currentActiveDocTitle = "";
-        let currentRawDocBuffer = null;
-
-        let mapScale = 1;
-        let mapPanX = 0;
-        let mapPanY = 0;
-        let isDraggingMap = false;
-        let startDragX = 0;
-        let startDragY = 0;
-        let initialPinchDistance = null;
-
-        let allQuizQuestions = [];
-        let activeQuizQuestions = [];
-        let currentQuizIndex = 0;
-        let currentQuizMode = ""; 
-        let quizTimerInterval = null;
-        let quizTimeSecondsLeft = 1800;
-        let quizStartTime = 0;
-        let quizUserAnswers = [];
-        let isQuestionAnswered = false;
-
-        function naturalSort(a, b) {
-            return a.localeCompare(b, undefined, { numeric: true, sensitivity: 'base' });
-        }
-
-        function stopAllAudioEngine() {
-            if ('speechSynthesis' in window) { window.speechSynthesis.cancel(); }
-            if (recognitionInstance) {
-                try { recognitionInstance.stop(); } catch(e){}
-                isListeningExercise = false;
-                stopListeningExerciseUI();
-            }
-            isSpeakingPiazza = false;
-            isSpeakingPercorso = false;
-            
-            const btnTextPiazza = document.getElementById("tts-btn-text");
-            const btnMicPiazza = document.getElementById("btn-tts-piazza");
-            if (btnTextPiazza) btnTextPiazza.textContent = "Ascolta";
-            if (btnMicPiazza) btnMicPiazza.className = "px-3 py-1 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-xs font-bold transition flex items-center gap-1.5 shadow";
-
-            const btnTextPercorso = document.getElementById("tts-percorso-btn-text");
-            const btnMicPercorso = document.getElementById("btn-tts-percorso");
-            if (btnTextPercorso) btnTextPercorso.textContent = "Ascolta";
-            if (btnMicPercorso) btnMicPercorso.className = "px-3.5 py-2 bg-amber-500 hover:bg-amber-600 text-white font-bold rounded-lg text-xs sm:text-sm transition flex items-center gap-1.5 shadow-sm";
-        }
-
-        function showPrepMenu() {
-            document.getElementById("home-main-menu").classList.add("hidden");
-            document.getElementById("home-prep-menu").classList.remove("hidden");
-        }
-
-        function backToHomeMain() {
-            document.getElementById("home-prep-menu").classList.add("hidden");
-            document.getElementById("home-main-menu").classList.remove("hidden");
-        }
-
-        function switchAdminSubTab(panelId) {
-            const panels = ['regolamenti', 'percorsi', 'cerchie', 'statali', 'aggiungipiazza', 'modificapiazza', 'segnalazioni', 'password'];
-            panels.forEach(p => {
-                const el = document.getElementById(`admin-panel-${p}`);
-                if (el) el.classList.add("hidden");
-                const btn = document.getElementById(`admin-menu-${p}`);
-                if (btn) {
-                    btn.className = "w-full text-left px-4 py-3 rounded-lg font-bold text-xs sm:text-sm transition flex items-center justify-between bg-white hover:bg-slate-100 text-slate-800 border border-slate-200";
-                }
-            });
-
-            const activeEl = document.getElementById(`admin-panel-${panelId}`);
-            if (activeEl) activeEl.classList.remove("hidden");
-            const activeBtn = document.getElementById(`admin-menu-${panelId}`);
-            if (activeBtn) {
-                activeBtn.className = "w-full text-left px-4 py-3 rounded-lg font-bold text-xs sm:text-sm transition flex items-center justify-between bg-red-600 text-white shadow-sm";
-            }
-
-            if (panelId === 'segnalazioni') { loadAdminSegnalazioni(); }
-        }
-
-        function openSegnalazioneModal() {
-            document.getElementById("segnalazione-text").value = "";
-            document.getElementById("segnalazione-modal").classList.remove("hidden");
-        }
-
-        function closeSegnalazioneModal() {
-            document.getElementById("segnalazione-modal").classList.add("hidden");
-        }
-
-        async function submitSegnalazione() {
-            const testo = document.getElementById("segnalazione-text").value.trim();
-            if (!testo) { alert("Scrivi un messaggio prima di inviare la segnalazione."); return; }
-            try {
-                await window.addDoc(window.collection(window.db, "segnalazioni"), {
-                    testo: testo,
-                    data: new Date().toLocaleString('it-IT'),
-                    timestamp: Date.now(),
-                    dispositivo: localStorage.getItem("milan_taxi_device_id") || "web_client"
-                });
-                alert("Grazie! Segnalazione inviata con successo.");
-                closeSegnalazioneModal();
-            } catch (e) {
-                console.error("Errore nell'invio della segnalazione:", e);
-                alert("Errore di connessione. Riprova più tardi.");
-            }
-        }
-
-        async function loadAdminSegnalazioni() {
+async function loadAdminSegnalazioni() {
             const container = document.getElementById("admin-segnalazioni-list");
+            if (!container) return;
             container.innerHTML = `<p class="text-slate-500 text-sm italic text-center py-6"><i class="fa-solid fa-spinner fa-spin mr-2"></i> Caricamento segnalazioni...</p>`;
             try {
                 const querySnapshot = await window.getDocs(window.collection(window.db, "segnalazioni"));
@@ -1492,9 +1487,41 @@
 
         let piazzeData = JSON.parse(localStorage.getItem("milan_piazze_data_full")) || defaultPiazze;
 
+        let _dbJsonReq = null;
+        function fetchDbJsonShared() {
+            if (!_dbJsonReq) {
+                _dbJsonReq = fetch('db.json?' + new Date().getTime())
+                    .then(async r => ({ ok: r.ok, status: r.status, data: r.ok ? await r.json() : null }))
+                    .catch(e => { _dbJsonReq = null; throw e; });
+            }
+            return _dbJsonReq.then(x => ({ ok: x.ok, status: x.status, json: async () => x.data }));
+        }
+
+        function quizCacheOpen() {
+            return new Promise((res, rej) => {
+                const r = indexedDB.open('TaxiQuizCache', 1);
+                r.onupgradeneeded = () => r.result.createObjectStore('kv');
+                r.onsuccess = () => res(r.result);
+                r.onerror = () => rej(r.error);
+            });
+        }
+        async function quizCacheGet() {
+            try {
+                const db = await quizCacheOpen();
+                return await new Promise(res => {
+                    const q = db.transaction('kv').objectStore('kv').get('quiz');
+                    q.onsuccess = () => res(q.result || null);
+                    q.onerror = () => res(null);
+                });
+            } catch (e) { return null; }
+        }
+        async function quizCacheSet(v) {
+            try { const db = await quizCacheOpen(); db.transaction('kv', 'readwrite').objectStore('kv').put(v, 'quiz'); } catch (e) {}
+        }
+
         async function loadCloudDatabase() {
             try {
-                const response = await fetch('db.json?' + new Date().getTime());
+                const response = await fetchDbJsonShared();
                 if (response.ok) {
                     const data = await response.json();
                     if (Array.isArray(data)) { piazzeData = data; }
@@ -1512,8 +1539,20 @@
                 }
             } catch (err) {}
 
+            let cachedQuiz = null, dbVer = null;
             try {
                 const excelUrl = "https://raw.githubusercontent.com/meroandrea-bot/Taxi-Milano/main/Quiz_Ruolo_Conducenti_Revisionato.xlsx";
+                try {
+                    cachedQuiz = await quizCacheGet();
+                    const sj = await fetchDbJsonShared();
+                    const dj = sj.ok ? await sj.json() : null;
+                    dbVer = dj && dj.appVersion ? String(dj.appVersion) : null;
+                } catch (e) {}
+                const cacheFresh = cachedQuiz && Array.isArray(cachedQuiz.questions) && cachedQuiz.questions.length > 0
+                    && (Date.now() - cachedQuiz.ts) < 86400000 && String(cachedQuiz.ver || '') === String(dbVer || '');
+                if (cacheFresh) {
+                    allQuizQuestions = cachedQuiz.questions;
+                } else {
                 const excelResp = await fetch(excelUrl + '?' + new Date().getTime());
                 if (excelResp.ok) {
                     const arrayBuffer = await excelResp.arrayBuffer();
@@ -1586,8 +1625,16 @@
                             });
                         }
                     });
+                    if (allQuizQuestions.length > 0) { quizCacheSet({ ts: Date.now(), ver: dbVer, questions: allQuizQuestions }); }
+                } else if (cachedQuiz && Array.isArray(cachedQuiz.questions) && cachedQuiz.questions.length > 0) {
+                    allQuizQuestions = cachedQuiz.questions;
+                }
                 }
             } catch (err) {
+                if (cachedQuiz && Array.isArray(cachedQuiz.questions) && cachedQuiz.questions.length > 0) {
+                    allQuizQuestions = cachedQuiz.questions;
+                    return;
+                }
                 try {
                     const quizResp = await fetch('quiz_questions.json?' + new Date().getTime());
                     if (quizResp.ok) {
@@ -1630,7 +1677,6 @@
                     localStorage.setItem("milan_taxi_user_name", currentUserName);
                     document.getElementById("btn-admin").classList.remove("hidden");
                     initApp();
-                    startPresenceHeartbeat(currentUserName);
                 } else {
                     err.textContent = "Password Admin errata.";
                     err.classList.remove("hidden");
@@ -1699,7 +1745,6 @@
                 else { document.getElementById("btn-admin").classList.add("hidden"); }
                 
                 initApp();
-                startPresenceHeartbeat(currentUserName);
 
             } catch (e) {
                 err.textContent = "Impossibile verificare il codice online. Controlla la connessione.";
@@ -1708,7 +1753,6 @@
         }
 
         async function logoutApp() {
-            await stopPresenceHeartbeat();
             isAdmin = false;
             currentUserId = null;
             currentUserName = null;
@@ -1766,6 +1810,7 @@
             }
 
             if (tab === 'quiz') { showQuizMenuScreen(); }
+            if (tab === 'enciclopedia') { piazzaViewMode = 'list'; selectedStreetForTap = null; renderEncyclopedia(); }
             if (tab === 'esercizio') { loadExercise(); setupMapPanAndZoom(); }
             if (tab === 'admin') {
                 populateAdminSelect();
@@ -1815,12 +1860,15 @@
             document.body.style.overflow = 'auto';
         }
 
+        let _errCache = null;
         async function getSavedErrorsMap() {
             let errorsMap = {};
             if (currentUserId && !currentUserId.startsWith("local_user_") && currentUserId !== "admin_user" && window.db) {
+                if (_errCache && _errCache.uid === currentUserId) return _errCache.map;
                 try {
                     const snap = await window.getDocs(window.collection(window.db, `users/${currentUserId}/erroriQuiz`));
                     snap.forEach(d => { errorsMap[d.id] = d.data(); });
+                    _errCache = { uid: currentUserId, map: errorsMap };
                     return errorsMap;
                 } catch(e) {}
             }
@@ -1836,6 +1884,8 @@
             if (!question || !question.id) return;
             let errorsMap = await getSavedErrorsMap();
             let qId = question.id;
+            const hadError = !!errorsMap[qId];
+            if (isCorrect && !hadError) return;
 
             if (!isCorrect) {
                 if (!errorsMap[qId]) {
@@ -1854,9 +1904,7 @@
                 try {
                     const errDocRef = window.doc(window.db, `users/${currentUserId}/erroriQuiz`, qId);
                     if (errorsMap[qId]) {
-                        await window.updateDoc(errDocRef, errorsMap[qId]).catch(async () => {
-                            await window.setDoc(errDocRef, errorsMap[qId]).catch(()=>{});
-                        });
+                        await window.setDoc(errDocRef, errorsMap[qId]).catch(()=>{});
                     } else {
                         await window.deleteDoc(errDocRef).catch(()=>{});
                     }
@@ -1956,6 +2004,45 @@
             });
         }
 
+        function buildTopicStatsHtml(list) {
+            const esc = x => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+            const agg = {};
+            let used = 0;
+            list.forEach(s => {
+                if (s.mode === 'errori' || !Array.isArray(s.topicStats)) return;
+                used++;
+                s.topicStats.forEach(t => {
+                    const k = t.argomento || "Altro";
+                    if (!agg[k]) agg[k] = { total: 0, correct: 0 };
+                    agg[k].total += t.total || 0;
+                    agg[k].correct += t.correct || 0;
+                });
+            });
+            const topics = Object.keys(agg).filter(k => agg[k].total > 0)
+                .map(k => ({ name: k, total: agg[k].total, correct: agg[k].correct, pct: Math.round(agg[k].correct * 100 / agg[k].total) }))
+                .sort((a, b) => a.pct - b.pct);
+
+            const head = `<div class="pt-2 pb-1 border-b border-slate-200"><h3 class="font-bold text-sm text-slate-700 uppercase tracking-wide">Statistiche per argomento</h3></div>`;
+            if (topics.length === 0) {
+                return `<div class="space-y-2">${head}<p class="text-xs sm:text-sm text-slate-500 italic py-2">Le statistiche per argomento compariranno dopo la prossima sessione di allenamento o di esame.</p></div>`;
+            }
+            const hasOld = list.some(s => s.mode !== 'errori' && !Array.isArray(s.topicStats));
+            const rows = topics.map(t => {
+                const color = t.pct >= 80 ? "bg-emerald-500" : (t.pct >= 60 ? "bg-amber-500" : "bg-red-500");
+                const review = (t.pct < 70 && t.total >= 5) ? `<span class="ml-2 px-2 py-0.5 bg-red-100 text-red-800 rounded-full text-[10px] font-black uppercase">Da ripassare</span>` : "";
+                const few = t.total < 5 ? `<span class="ml-2 text-[10px] text-slate-500 font-semibold">(pochi dati)</span>` : "";
+                return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+                    <div class="flex justify-between items-center gap-2 text-sm font-bold text-slate-800">
+                        <span class="min-w-0 truncate">${esc(t.name)}${review}${few}</span>
+                        <span class="flex-shrink-0">${t.pct}% <span class="text-xs text-slate-500 font-semibold">(${t.correct}/${t.total})</span></span>
+                    </div>
+                    <div class="w-full bg-slate-200 rounded-full h-2.5 overflow-hidden"><div class="${color} h-2.5 rounded-full" style="width: ${t.pct}%"></div></div>
+                </div>`;
+            }).join('');
+            const note = `Calcolate su ${used} ${used === 1 ? 'sessione' : 'sessioni'} (ripassi errori esclusi).` + (hasOld ? " Le sessioni precedenti all'aggiornamento non hanno il dato per argomento e non sono conteggiate." : "");
+            return `<div class="space-y-2">${head}<p class="text-[11px] text-slate-500">${note}</p>${rows}</div>`;
+        }
+
         async function showStoricoSessioniScreen() {
             document.getElementById("quiz-menu-screen").classList.add("hidden");
             document.getElementById("quiz-storico-screen").classList.remove("hidden");
@@ -1965,7 +2052,6 @@
 
             let sessionsList = [];
 
-            // 1. Caricamento dati da Firebase o LocalStorage
             if (currentUserId && !currentUserId.startsWith("local_user_") && currentUserId !== "admin_user" && window.db) {
                 try {
                     const snap = await window.getDocs(window.collection(window.db, `users/${currentUserId}/storicoSessioni`));
@@ -1985,9 +2071,7 @@
             sessionsList.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
             container.innerHTML = "";
 
-            // --- 2. CALCOLO STATISTICHE SOLO SULLE SCHEDE D'ESAME ---
-            const examSessions = sessionsList.filter(s => s.mode === 'esame');
-            const totalSchede = examSessions.length;
+            const totalSchede = sessionsList.length;
             const targetSchede = 50;
             const percentSchede = Math.min(100, Math.round((totalSchede / targetSchede) * 100));
 
@@ -1995,7 +2079,7 @@
             let totalWrongAll = 0;
             let totalQuestionsAll = 0;
 
-            examSessions.forEach(s => {
+            sessionsList.forEach(s => {
                 totalCorrectAll += (s.correctCount || 0);
                 totalWrongAll += (s.wrongCount || 0);
                 totalQuestionsAll += (s.totalQuestions || 0);
@@ -2061,7 +2145,7 @@
                 }
             }
 
-            container.innerHTML = statusBadgeHtml + `<div class="pt-2 pb-1 border-b border-slate-200"><h3 class="font-bold text-sm text-slate-700 uppercase tracking-wide">Cronologia Sessioni Svolte</h3></div>`;
+            container.innerHTML = statusBadgeHtml + buildTopicStatsHtml(sessionsList) + `<div class="pt-2 pb-1 border-b border-slate-200"><h3 class="font-bold text-sm text-slate-700 uppercase tracking-wide">Cronologia Sessioni Svolte</h3></div>`;
 
             if (sessionsList.length === 0) {
                 const emptyNotice = document.createElement("div");
@@ -2071,7 +2155,6 @@
                 return;
             }
 
-            // 3. Generazione delle card della lista
             sessionsList.forEach(session => {
                 const card = document.createElement("div");
                 card.className = "bg-slate-50 border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3";
@@ -2267,7 +2350,6 @@
         }
 
         async function saveSessionToFirestore(sessionData) {
-            // 1. SALVATAGGIO LOCALE (LocalStorage) - Funziona sempre per tutti (inclusi admin e guest)
             let localKey = `milan_quiz_storico_${currentUserId || 'guest'}`;
             try {
                 let existingLocal = [];
@@ -2281,7 +2363,6 @@
                 console.error("Errore salvataggio locale storico:", e);
             }
 
-            // 2. SALVATAGGIO CLOUD (Firebase) - Solo per i driver registrati (esclude l'admin)
             if (!currentUserId || currentUserId.startsWith("local_user_") || currentUserId === "admin_user" || !window.db) return;
             try {
                 await window.addDoc(window.collection(window.db, `users/${currentUserId}/storicoSessioni`), sessionData);
@@ -2322,6 +2403,14 @@
                 if (!a.correct) errorsByTopic[top]++;
             });
 
+            let topicAgg = {};
+            quizUserAnswers.forEach(a => {
+                const t = a.question.argomento || "Altro";
+                if (!topicAgg[t]) topicAgg[t] = { argomento: t, total: 0, correct: 0 };
+                topicAgg[t].total++;
+                if (a.correct) topicAgg[t].correct++;
+            });
+
             const sessionRecord = {
                 timestamp: Date.now(),
                 dateString: new Date().toLocaleString('it-IT'),
@@ -2330,7 +2419,8 @@
                 correctCount: correctCount,
                 wrongCount: wrongCount,
                 timeSpent: timeStr,
-                errorsList: errorsArray
+                errorsList: errorsArray,
+                topicStats: Object.values(topicAgg)
             };
 
             saveSessionToFirestore(sessionRecord);
@@ -3022,11 +3112,40 @@
             alert("Descrizione statale salvata con successo!");
         }
 
+        function piazzaSortKey(name) {
+            let n = String(name || "").trim();
+            const re = /^(il|lo|la|le|gli|i|un|uno|una|di|del|dello|della|dei|degli|delle|da|dal|dallo|dalla|dai|dagli|dalle|a|al|allo|alla|ai|agli|alle|in|nel|nello|nella|nei|negli|nelle|su|sul|sullo|sulla|sui|sugli|sulle)(?:\s+|'|’)/i;
+            let guard = 0;
+            while (re.test(n) && guard < 4) { n = n.replace(re, "").trim(); guard++; }
+            return n || String(name || "");
+        }
+
         function getProcessedPiazzeList() {
             let processed = [...piazzeData];
-            if (sortMode === 'asc') { processed.sort((a, b) => naturalSort(a.name, b.name)); }
-            else if (sortMode === 'desc') { processed.sort((a, b) => naturalSort(b.name, a.name)); }
+            processed.sort((a, b) => naturalSort(piazzaSortKey(a.name), piazzaSortKey(b.name)));
             return processed;
+        }
+
+        function openPiazzaDetail(piazzaId) {
+            const query = document.getElementById("search-piazza").value.toLowerCase();
+            const filtered = getProcessedPiazzeList().filter(item => {
+                return (item.name.toLowerCase().includes(query) || item.type.toLowerCase().includes(query)) && (!window.pzOnlyFav || pzIs('fav', item.id));
+            });
+            const idx = filtered.findIndex(p => p.id === piazzaId);
+            currentPiazzaIndex = idx >= 0 ? idx : 0;
+            piazzaViewMode = 'detail';
+            selectedStreetForTap = null;
+            document.getElementById("street-destination-info").classList.add("hidden");
+            stopAllAudioEngine();
+            renderEncyclopedia();
+        }
+
+        function backToPiazzaList() {
+            piazzaViewMode = 'list';
+            selectedStreetForTap = null;
+            document.getElementById("street-destination-info").classList.add("hidden");
+            stopAllAudioEngine();
+            renderEncyclopedia();
         }
 
         function renderEncyclopedia() {
@@ -3036,15 +3155,22 @@
 
             let processed = getProcessedPiazzeList();
             let filtered = processed.filter(item => {
-                const matchName = item.name.toLowerCase().includes(query) || item.type.toLowerCase().includes(query);
-                const matchConfluence = item.confluences.some(c => c.toLowerCase().includes(query));
-                return matchName || matchConfluence;
+                return (item.name.toLowerCase().includes(query) || item.type.toLowerCase().includes(query)) && (!window.pzOnlyFav || pzIs('fav', item.id));
             });
 
             if (filtered.length === 0) {
-                container.innerHTML = `<p class="text-slate-500 col-span-full text-center py-6 text-sm font-medium">Nessun elemento toponomastico trovato.</p>`;
+                container.innerHTML = `<p class="text-slate-500 col-span-full text-center py-6 text-sm font-medium">Nessun elemento toponomastico trovato.${window.pzOnlyFav ? ' <button onclick="togglePzFav()" class="underline text-amber-600">Mostra tutte</button>' : ''}</p>`;
                 return;
             }
+
+            const navControls = document.getElementById("piazza-nav-controls");
+            if (piazzaViewMode === 'list') {
+                if (navControls) { navControls.classList.add("hidden"); navControls.classList.remove("flex"); }
+                const listWrap = pzBuildList(filtered);
+                container.appendChild(listWrap);
+                return;
+            }
+            if (navControls) { navControls.classList.remove("hidden"); navControls.classList.add("flex"); }
 
             if (currentPiazzaIndex >= filtered.length) { currentPiazzaIndex = 0; }
 
@@ -3074,7 +3200,13 @@
                             </button>
                         </div>
                     </div>
-                    <h3 class="font-black text-2xl sm:text-3xl text-slate-900 mb-4">${item.name}</h3>
+                    <div class="flex items-start justify-between gap-2 mb-4">
+                        <h3 class="font-black text-2xl sm:text-3xl text-slate-900">${item.name}</h3>
+                        <div class="flex gap-2 flex-shrink-0">
+                            <button onclick="togglePzFlag('fav', ${item.id})" aria-label="Preferito" class="w-10 h-10 rounded-xl border border-slate-300 bg-white"><i class="fa-${pzIs('fav', item.id) ? 'solid text-amber-500' : 'regular text-slate-400'} fa-star"></i></button>
+                            <button onclick="togglePzFlag('st', ${item.id})" aria-label="Segna come studiata" class="px-3 h-10 rounded-xl border text-xs font-bold ${pzIs('st', item.id) ? 'bg-emerald-500 text-white border-emerald-500' : 'bg-white text-slate-700 border-slate-300'}"><i class="fa-solid fa-circle-check mr-1"></i>${pzIs('st', item.id) ? 'Studiata' : 'Da studiare'}</button>
+                        </div>
+                    </div>
                     <div class="space-y-2 max-h-64 overflow-y-auto p-1">${confluencesHtml}</div>
                 </div>
             `;
@@ -3085,9 +3217,7 @@
             const query = document.getElementById("search-piazza").value.toLowerCase();
             let processed = getProcessedPiazzeList();
             let filtered = processed.filter(item => {
-                const matchName = item.name.toLowerCase().includes(query) || item.type.toLowerCase().includes(query);
-                const matchConfluence = item.confluences.some(c => c.toLowerCase().includes(query));
-                return matchName || matchConfluence;
+                return (item.name.toLowerCase().includes(query) || item.type.toLowerCase().includes(query)) && (!window.pzOnlyFav || pzIs('fav', item.id));
             });
 
             if (filtered.length === 0) return;
@@ -3101,6 +3231,7 @@
         }
 
         function onSearchPiazzaInput() {
+            piazzaViewMode = 'list';
             currentPiazzaIndex = 0;
             stopAllAudioEngine();
             renderEncyclopedia();
@@ -3763,7 +3894,7 @@
         // Controlla se c'è un aggiornamento online e restituisce true se va bloccato l'accesso
         async function checkForAppUpdates() {
             try {
-                const response = await fetch('db.json?' + new Date().getTime());
+                const response = await fetchDbJsonShared();
                 console.log("Stato risposta fetch db.json:", response.status);
                 
                 if (response.ok) {
@@ -3781,90 +3912,220 @@
                             return false;
                         } else if (Number(data.appVersion) > Number(localVersion)) {
                             console.log("ATTENZIONE: La versione online è maggiore! Blocco accesso automatico.");
-                            const updateBtn = document.getElementById("update-app-btn");
-                            if (updateBtn) {
-                                updateBtn.classList.remove("hidden");
-                                console.log("Pulsante #update-app-btn reso visibile con successo.");
-                            } else {
-                                console.error("ERRORE: Elemento #update-app-btn non trovato nel DOM!");
-                            }
-                            return true; // Blocca l'accesso automatico
+                            document.getElementById('update-app-btn').classList.remove('hidden');
+                            localStorage.setItem("milan_taxi_pending_version", data.appVersion);
+                            return true;
                         } else {
-                            console.log("Nessun aggiornamento: la versione locale è aggiornata o superiore.");
+                            console.log("L'app è già aggiornata all'ultima versione.");
+                            return false;
                         }
                     } else {
-                        console.warn("Proprietà 'appVersion' non trovata nella radice del db.json");
+                        console.log("Campo 'appVersion' non presente nel db.json.");
+                        return false;
                     }
                 }
             } catch (e) {
-                console.error("Errore durante il controllo degli aggiornamenti:", e);
+                console.log("Errore durante il controllo aggiornamenti:", e);
             }
             return false;
         }
 
-        // Quando l'utente clicca il pulsante, pulisce la cache, aggiorna la versione e ricarica tutto fresco
+        // Applica l'aggiornamento quando l'utente clicca sul tasto
         async function applyAppUpdate() {
+            const btn = document.getElementById('update-app-btn');
+            if (btn) btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Aggiornamento in corso...`;
+
             try {
-                const response = await fetch('db.json?' + new Date().getTime());
-                if (response.ok) {
-                    const data = await response.json();
-                    if (data && data.appVersion) {
-                        localStorage.setItem("milan_taxi_app_version", data.appVersion);
+                if ('caches' in window) {
+                    const names = await caches.keys();
+                    for (let name of names) {
+                        await caches.delete(name);
                     }
                 }
-            } catch(e) {}
-
-            if ('serviceWorker' in navigator) {
-                const registrations = await navigator.serviceWorker.getRegistrations();
-                for (let registration of registrations) {
-                    await registration.unregister();
+                if ('serviceWorker' in navigator) {
+                    const registrations = await navigator.serviceWorker.getRegistrations();
+                    for (let registration of registrations) {
+                        await registration.unregister();
+                    }
                 }
-            }
-            if ('caches' in window) {
-                const cacheNames = await caches.keys();
-                for (let name of cacheNames) {
-                    await caches.delete(name);
+
+                const pendingVer = localStorage.getItem("milan_taxi_pending_version");
+                if (pendingVer) {
+                    localStorage.setItem("milan_taxi_app_version", pendingVer);
+                    localStorage.removeItem("milan_taxi_pending_version");
                 }
+
+                window.location.reload(true);
+            } catch (e) {
+                window.location.reload(true);
             }
-
-            localStorage.removeItem("milan_percorsi_data");
-            localStorage.removeItem("milan_cerchie_data");
-            localStorage.removeItem("milan_regolamenti_data");
-
-            window.location.reload(true);
         }
 
-        window.onload = async function() {
+        window.addEventListener('DOMContentLoaded', async () => {
             setupDynamicManifest();
-            
-            // 1. Controlla subito se c'è un aggiornamento prima di fare qualsiasi login
-            const updateAvailable = await checkForAppUpdates();
-            
             await loadCloudDatabase();
-            populateAdminSelect();
             
-            // 2. Se c'è un aggiornamento, blocchiamo l'accesso automatico e mostriamo la schermata di login con il tasto
-            if (updateAvailable) {
-                console.log("Accesso automatico inibito: richiesto aggiornamento obbligatorio.");
-                document.getElementById("login-screen").classList.remove("hidden");
-                document.getElementById("app-container").classList.add("hidden");
+            const isUpdateBlocked = await checkForAppUpdates();
+            if (isUpdateBlocked) {
                 return;
             }
             
-            // 3. Altrimenti procede normalmente con l'accesso automatico se l'utente era loggato
-            const isLogged = localStorage.getItem("milan_taxi_logged");
-            if (isLogged === "true") {
-                isAdmin = localStorage.getItem("milan_taxi_is_admin") === "true";
-                currentUserId = localStorage.getItem("milan_taxi_user_id");
-                currentUserName = localStorage.getItem("milan_taxi_user_name") || (isAdmin ? "Amministratore" : `Driver (${currentUserId})`);
+            if (localStorage.getItem("milan_taxi_logged") === "true") {
+                const storedIsAdmin = localStorage.getItem("milan_taxi_is_admin") === "true";
+                isAdmin = storedIsAdmin;
+                currentUserId = localStorage.getItem("milan_taxi_user_id") || (storedIsAdmin ? "admin_user" : null);
+                currentUserName = localStorage.getItem("milan_taxi_user_name") || (storedIsAdmin ? "Amministratore" : "Driver");
+
                 if (isAdmin) { document.getElementById("btn-admin").classList.remove("hidden"); }
                 else { document.getElementById("btn-admin").classList.add("hidden"); }
-                initApp();
-                startPresenceHeartbeat(currentUserName);
-            }
-        };
 
-        window.addEventListener("beforeunload", () => { stopPresenceHeartbeat(); });
-    </script>
+                initApp();
+            }
+        });
+</script>
+<div id="toast-box" aria-live="polite"></div>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const LS=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}};
+const SV=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const low=x=>String(x).toLowerCase();
+
+/* TOAST al posto degli alert */
+window.showToast=function(m){const t=document.createElement('div');t.className='toast-item';t.textContent=m;$('toast-box').appendChild(t);setTimeout(()=>t.remove(),3200);};
+window.alert=function(m){window.showToast(m);};
+
+/* TEMA, DIMENSIONE TESTO */
+const sizes=['100%','112%','125%'];
+function applyPrefs(){document.documentElement.classList.toggle('dark',!!LS('milan_dark',false));document.documentElement.style.fontSize=sizes[LS('milan_fs',0)]||'100%';}
+applyPrefs();
+
+/* PIAZZE: preferiti e studiate */
+const KEY={fav:'milan_fav_piazze',st:'milan_studied_piazze'};
+window.pzOnlyFav=false;
+window.pzIs=(k,id)=>LS(KEY[k],[]).includes(id);
+window.togglePzFlag=function(k,id){const l=LS(KEY[k],[]);const i=l.indexOf(id);if(i>=0)l.splice(i,1);else l.push(id);SV(KEY[k],l);const c=$('encyclopedia-list');const y=c.scrollTop;renderEncyclopedia();c.scrollTop=y;};
+window.togglePzFav=function(){window.pzOnlyFav=!window.pzOnlyFav;piazzaViewMode='list';currentPiazzaIndex=0;renderEncyclopedia();};
+window.pzScrollTo=function(L){const c=$('encyclopedia-list'),e=$('pz-l-'+L);if(e)c.scrollTo({top:e.getBoundingClientRect().top-c.getBoundingClientRect().top+c.scrollTop-4,behavior:'smooth'});};
+window.pzBuildList=function(list){
+  const w=document.createElement('div');w.className='col-span-full';
+  const done=piazzeData.filter(p=>pzIs('st',p.id)).length;
+  let html='',cur='',letters=[];
+  list.forEach(it=>{
+    let L=(piazzaSortKey(it.name)[0]||'#').toUpperCase();if(!/[A-Z]/.test(L))L='#';
+    if(L!==cur){cur=L;letters.push(L);html+=`<div id="pz-l-${L}" class="text-xs font-black text-amber-600 pt-2">${L}</div>`;}
+    const f=pzIs('fav',it.id),s=pzIs('st',it.id);
+    html+=`<div class="flex items-stretch gap-2"><button onclick="openPiazzaDetail(${it.id})" class="flex-1 min-w-0 text-left px-4 py-3 bg-white hover:bg-amber-50 border border-slate-200 hover:border-amber-500 rounded-xl transition flex items-center justify-between gap-3 shadow-sm"><span class="flex items-center gap-3 min-w-0"><span class="px-2.5 py-1 bg-amber-100 text-amber-900 rounded-lg font-extrabold text-[10px] sm:text-xs uppercase tracking-wider flex-shrink-0">${it.type}</span><span class="font-bold text-sm sm:text-base text-slate-900 truncate">${it.name}</span></span>${s?'<i class="fa-solid fa-circle-check text-emerald-500 flex-shrink-0"></i>':'<i class="fa-solid fa-chevron-right text-slate-400 text-xs flex-shrink-0"></i>'}</button><button onclick="togglePzFlag('fav',${it.id})" aria-label="Preferito" class="px-3 rounded-xl border border-slate-200 bg-white"><i class="fa-${f?'solid text-amber-500':'regular text-slate-400'} fa-star"></i></button></div>`;
+  });
+  w.innerHTML=`<div class="flex flex-wrap items-center gap-2 mb-3"><span class="text-xs font-bold text-slate-600">Studiate ${done}/${piazzeData.length}</span>
+   <button onclick="togglePzFav()" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${pzOnlyFav?'bg-amber-500 text-white border-amber-500':'bg-white text-slate-800 border-slate-300'}"><i class="fa-solid fa-star mr-1"></i>Preferiti</button>
+   <button onclick="openPzQuiz(false)" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-800 text-white"><i class="fa-solid fa-circle-question mr-1"></i>Quiz piazze</button></div>
+   <div class="flex gap-2"><div class="flex-1 min-w-0 space-y-2">${html}</div><div class="sticky top-0 self-start flex flex-col items-center text-[11px] font-bold text-amber-700">${letters.map(L=>`<button onclick="pzScrollTo('${L}')" class="px-1.5 py-0.5" aria-label="Vai alla lettera ${L}">${L}</button>`).join('')}</div></div>`;
+  return w;
+};
+
+/* QUIZ PIAZZE con ripasso errori */
+let Q=null,sc={ok:0,n:0};
+function qModal(){let m=$('pzq-modal');if(m)return m;m=document.createElement('div');m.id='pzq-modal';m.setAttribute('role','dialog');m.className='hidden fixed inset-0 z-50 bg-slate-900/80 flex items-center justify-center p-4';document.body.appendChild(m);return m;}
+window.openPzQuiz=function(only){
+  const errs=LS('milan_piazze_errors',{});
+  if(only&&!Object.keys(errs).length){showToast('Nessun errore da ripassare 🎉');return;}
+  if(piazzeData.filter(p=>p.confluences.length).length<4){showToast('Servono almeno 4 piazze con confluenze');return;}
+  sc={ok:0,n:0};Q={only:!!only};qModal().classList.remove('hidden');nextPzQ();
+};
+window.closePzQuiz=function(){qModal().classList.add('hidden');renderHomeStats();};
+window.nextPzQ=function(){
+  const errs=LS('milan_piazze_errors',{});const ids=Object.keys(errs).map(Number).filter(i=>piazzeData.some(p=>p.id===i));
+  const pool=piazzeData.filter(p=>p.confluences.length);
+  let p=(Q.only||(ids.length&&Math.random()<.5))&&ids.length?piazzeData.find(x=>x.id===rnd(ids)):rnd(pool);
+  let q,correct,opts;
+  if(Math.random()<.5){
+    const own=p.confluences.map(low);correct=rnd(p.confluences);
+    const others=[...new Set(pool.filter(x=>x.id!==p.id).flatMap(x=>x.confluences))].filter(v=>!own.includes(low(v)));
+    opts=shuffle([correct,...shuffle(others).slice(0,3)]);q=`Quale di queste vie confluisce in <b>${p.type} ${p.name}</b>?`;
+  }else{
+    const via=rnd(p.confluences);correct=`${p.type} ${p.name}`;
+    const others=pool.filter(x=>!x.confluences.map(low).includes(low(via))).map(x=>`${x.type} ${x.name}`);
+    opts=shuffle([correct,...shuffle(others).slice(0,3)]);q=`In quale piazza confluisce <b>${via}</b>?`;
+  }
+  Q.cur={id:p.id,correct,opts,done:false};
+  qModal().innerHTML=`<div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl p-5 space-y-4 border border-slate-300"><div class="flex justify-between items-center"><h3 class="font-bold text-base text-slate-900"><i class="fa-solid fa-circle-question text-amber-500 mr-2"></i>${Q.only?'Ripasso errori piazze':'Quiz piazze'}</h3><button onclick="closePzQuiz()" aria-label="Chiudi" class="text-2xl px-2 text-slate-500">&times;</button></div>
+   <p class="text-xs font-bold text-slate-500">Corrette ${sc.ok} su ${sc.n}</p><p class="text-base sm:text-lg text-slate-900">${q}</p>
+   <div class="space-y-2">${opts.map((o,i)=>`<button id="pzo-${i}" onclick="pzAns(${i})" class="w-full text-left px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-sm sm:text-base text-slate-800">${o}</button>`).join('')}</div>
+   <div id="pzq-next" class="hidden flex justify-end"><button onclick="nextPzQ()" class="px-5 py-2.5 bg-amber-500 text-white rounded-lg text-sm font-bold">Avanti</button></div></div>`;
+};
+window.pzAns=function(i){
+  const c=Q.cur;if(c.done)return;c.done=true;sc.n++;
+  const ok=c.opts[i]===c.correct;if(ok)sc.ok++;
+  const errs=LS('milan_piazze_errors',{});
+  if(!ok)errs[c.id]={n:0};else if(errs[c.id]){errs[c.id].n++;if(errs[c.id].n>=2)delete errs[c.id];}
+  SV('milan_piazze_errors',errs);
+  c.opts.forEach((o,k)=>{const b=$('pzo-'+k);b.disabled=true;if(o===c.correct)b.className=b.className.replace('bg-slate-50','bg-emerald-100 !border-emerald-500');else if(k===i)b.className=b.className.replace('bg-slate-50','bg-red-100 !border-red-500');});
+  $('pzq-next').classList.remove('hidden');
+};
+
+/* STATISTICHE IN HOME */
+window.renderHomeStats=function(){
+  const el=$('home-stats');if(!el)return;
+  const tot=piazzeData.length,done=piazzeData.filter(p=>pzIs('st',p.id)).length,pc=tot?Math.round(done*100/tot):0;
+  const fav=LS(KEY.fav,[]).length,err=Object.keys(LS('milan_piazze_errors',{})).length;
+  el.innerHTML=`<div class="bg-slate-50 border border-slate-200 rounded-xl p-4 space-y-3"><div class="flex justify-between text-xs sm:text-sm font-bold text-slate-700"><span>Piazze studiate</span><span>${done}/${tot} (${pc}%)</span></div>
+   <div class="h-2.5 bg-slate-200 rounded-full overflow-hidden"><div class="h-full bg-amber-500" style="width:${pc}%"></div></div>
+   <div class="flex flex-wrap gap-2 text-xs font-bold"><button onclick="switchTab('enciclopedia');pzOnlyFav=true;renderEncyclopedia();" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-800"><i class="fa-solid fa-star text-amber-500 mr-1"></i>${fav} preferiti</button>
+   <button onclick="openPzQuiz(true)" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-800"><i class="fa-solid fa-rotate-left text-red-500 mr-1"></i>${err} errori piazze da ripassare</button>
+   <button onclick="openPzQuiz(false)" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white"><i class="fa-solid fa-circle-question mr-1"></i>Quiz piazze</button></div></div>`;
+};
+
+/* RICERCA GLOBALE */
+function gsModal(){let m=$('gs-modal');if(m)return m;m=document.createElement('div');m.id='gs-modal';m.setAttribute('role','dialog');m.className='hidden fixed inset-0 z-50 bg-slate-900/80 flex items-start justify-center p-4 pt-16';
+  m.innerHTML='<div class="bg-white w-full max-w-xl rounded-2xl shadow-2xl p-4 space-y-3 border border-slate-300"><div class="flex items-center gap-2"><input id="gs-input" type="search" placeholder="Cerca in tutta l\'app: piazze, vie, percorsi, statali, regolamenti..." class="flex-1 px-4 py-3 rounded-lg border border-slate-300 text-sm sm:text-base"><button onclick="closeGlobalSearch()" aria-label="Chiudi" class="text-2xl px-2 text-slate-500">&times;</button></div><div id="gs-results" class="max-h-[60vh] overflow-y-auto space-y-1.5"></div></div>';
+  document.body.appendChild(m);$('gs-input').addEventListener('input',runGS);return m;}
+window.openGlobalSearch=function(){gsModal().classList.remove('hidden');$('gs-input').value='';$('gs-results').innerHTML='';$('gs-input').focus();};
+window.closeGlobalSearch=function(){gsModal().classList.add('hidden');};
+window.gsGo=function(t,v){closeGlobalSearch();
+  if(t==='pz'){switchTab('enciclopedia');$('search-piazza').value='';pzOnlyFav=false;openPiazzaDetail(v);}
+  else if(t==='percorsi'||t==='regolamenti'){switchTab(t);const i=$(t==='percorsi'?'search-percorso':'search-regolamento');if(i){i.value=v;t==='percorsi'?renderPercorsi():renderRegolamenti();}}
+  else switchTab(t);};
+function runGS(){
+  const q=low($('gs-input').value.trim());const r=$('gs-results');if(q.length<2){r.innerHTML='';return;}
+  const out=[];
+  piazzeData.forEach(p=>{if(low(p.type+' '+p.name).includes(q))out.push(['Piazza',`${p.type} ${p.name}`,'pz',p.id]);else{const v=p.confluences.find(c=>low(c).includes(q));if(v)out.push(['Via',`${v} (in ${p.type} ${p.name})`,'pz',p.id]);}});
+  stataliListDynamic.forEach(x=>{if(low(x).includes(q))out.push(['Statale',x,'statali',0]);});
+  percorsiData.forEach(x=>{if(low(x.title).includes(q))out.push(['Percorso',x.title,'percorsi',x.title]);});
+  cerchieData.forEach(x=>{if(low(x.title).includes(q))out.push(['Cerchia',x.title,'cerchie',0]);});
+  regolamentiData.forEach(x=>{if(low(x.title).includes(q))out.push(['Regolamento',x.title,'regolamenti',x.title]);});
+  window._gsOut=out.slice(0,40);
+  r.innerHTML=window._gsOut.length?window._gsOut.map((o,i)=>`<button onclick="gsGo(_gsOut[${i}][2],_gsOut[${i}][3])" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 hover:bg-amber-50 flex items-center gap-2"><span class="px-2 py-0.5 bg-amber-100 text-amber-900 rounded text-[10px] font-extrabold uppercase flex-shrink-0">${o[0]}</span><span class="text-sm font-semibold text-slate-900 truncate">${o[1]}</span></button>`).join(''):'<p class="text-sm text-slate-500 text-center py-4">Nessun risultato.</p>';
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){closeGlobalSearch();if($('pzq-modal'))$('pzq-modal').classList.add('hidden');}});
+
+/* BARRA IN BASSO (mobile) + PULSANTI HEADER */
+const nav=document.querySelector('header nav');nav.classList.remove('flex');nav.classList.add('hidden','sm:flex');
+const bar=document.createElement('div');bar.id='bottom-nav';bar.className='sm:hidden fixed bottom-0 inset-x-0 z-40 bg-slate-900 text-white flex border-t border-slate-700';
+const items=[['home','fa-house','Home',"switchTab('home')"],['quiz','fa-list-check','Quiz',"switchTab('quiz')"],['studio','fa-book','Studio',"switchTab('home');showPrepMenu()"],['esercizio','fa-map-location-dot','Esercizio',"switchTab('esercizio')"],['altro','fa-ellipsis','Altro',"toggleMore()"]];
+bar.innerHTML=items.map(i=>`<button id="bn-${i[0]}" onclick="${i[3]}" class="flex-1 py-2.5 flex flex-col items-center text-[11px] font-bold text-slate-300"><i class="fa-solid ${i[1]} text-lg mb-0.5"></i>${i[2]}</button>`).join('');
+document.body.appendChild(bar);
+window.toggleMore=function(){let p=$('more-panel');if(p){p.remove();return;}p=document.createElement('div');p.id='more-panel';p.className='sm:hidden fixed bottom-16 right-2 z-50 bg-white rounded-xl shadow-2xl border border-slate-200 py-1.5 w-60 max-h-[60vh] overflow-y-auto';
+  nav.querySelectorAll('button').forEach(b=>{if(b.classList.contains('hidden'))return;const x=document.createElement('button');x.className='w-full text-left px-4 py-2.5 text-sm font-bold text-slate-800 hover:bg-amber-50';x.textContent=b.textContent.trim();x.onclick=()=>{p.remove();b.click();};p.appendChild(x);});document.body.appendChild(p);};
+const studioTabs=['enciclopedia','percorsi','cerchie','statali','regolamenti','punti-interesse'];
+const _st=window.switchTab;
+window.switchTab=function(t){_st.apply(this,arguments);const m=$('more-panel');if(m)m.remove();
+  const a=t==='home'?'home':t==='quiz'?'quiz':t==='esercizio'?'esercizio':studioTabs.includes(t)?'studio':'altro';
+  items.forEach(i=>{const b=$('bn-'+i[0]);b.classList.toggle('text-amber-400',i[0]===a);b.classList.toggle('text-slate-300',i[0]!==a);});
+  if(t==='home')renderHomeStats();window.scrollTo(0,0);};
+const logout=document.querySelector('button[onclick="logoutApp()"]');
+function hb(icon,label,fn){const b=document.createElement('button');b.className='px-3 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-sm';b.title=label;b.setAttribute('aria-label',label);b.innerHTML=`<i class="fa-solid ${icon} text-base"></i>`;b.onclick=fn;logout.parentNode.insertBefore(b,logout);return b;}
+hb('fa-magnifying-glass','Cerca in tutta l\'app',openGlobalSearch);
+hb('fa-moon','Tema chiaro/scuro',()=>{SV('milan_dark',!LS('milan_dark',false));applyPrefs();});
+hb('fa-text-height','Dimensione testo',()=>{SV('milan_fs',(LS('milan_fs',0)+1)%3);applyPrefs();});
+document.querySelectorAll('button[title]:not([aria-label])').forEach(b=>b.setAttribute('aria-label',b.title));
+renderHomeStats();
+
+/* USO OFFLINE */
+if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+})();
+</script>
 </body>
 </html>
