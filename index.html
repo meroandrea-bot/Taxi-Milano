@@ -26,7 +26,7 @@
     <!-- FIREBASE SDK (MODULO FIRESTORE) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, collection, getDocs, query, where, updateDoc, doc, addDoc, deleteDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, collection, getDocs, query, where, updateDoc, doc, addDoc, deleteDoc, setDoc, onSnapshot, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyB9NDTSWiODSZhL0XyQeLL2uzbEYm5yYzA",
@@ -45,6 +45,7 @@
         window.collection = collection;
         window.query = query;
         window.where = where;
+        window.limit = limit;
         window.updateDoc = updateDoc;
         window.doc = doc;
         window.addDoc = addDoc;
@@ -127,6 +128,15 @@
             color: #ffffff !important;
         }
         main > section:not(.hidden) { animation: fadeInUp .25s ease-out; }
+        @keyframes exPop { 0% { transform: translate(-50%,-50%) scale(.7); } 60% { transform: translate(-50%,-50%) scale(1.12); } 100% { transform: translate(-50%,-50%) scale(1); } }
+        @keyframes exShake { 0%,100% { transform: translate(-50%,-50%); } 25% { transform: translate(calc(-50% - 6px),-50%); } 75% { transform: translate(calc(-50% + 6px),-50%); } }
+        @keyframes exPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(251,191,36,.6); } 50% { box-shadow: 0 0 0 8px rgba(251,191,36,0); } }
+        @keyframes exFall { to { transform: translateY(560px) rotate(540deg); opacity: 0; } }
+        .ex-pop { animation: exPop .25s ease-out; }
+        .ex-shake { animation: exShake .35s; }
+        .ex-sel { animation: exPulse 1s infinite; }
+        .ex-confetti { position: absolute; top: -10px; width: 8px; height: 12px; border-radius: 2px; z-index: 40; pointer-events: none; animation: exFall 1.6s ease-in forwards; }
+        @media (prefers-reduced-motion: reduce) { .ex-pop, .ex-shake, .ex-sel, .ex-confetti { animation: none; } }
         @keyframes fadeInUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
         #toast-box { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 90; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: 92%; max-width: 420px; }
         .toast-item { background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.35); border: 1px solid #f59e0b; animation: fadeInUp .2s ease-out; }
@@ -732,6 +742,7 @@
                         <i class="fa-solid fa-circle-info mr-1.5 text-amber-600"></i> <strong>Smartphone & PC:</strong> Tocca una via dall'elenco o usa il microfono per pronunciarle in senso antiorario! Puoi trascinare la mappa o zoomare.
                     </div>
 
+                    <div id="ex-bar" class="mb-3"></div>
                     <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4">
                         <div id="map-viewport" class="lg:col-span-8 bg-slate-900 rounded-xl p-3.5 relative flex flex-col items-center justify-center min-h-[420px] sm:min-h-[520px] shadow-inner border border-slate-700 overflow-hidden cursor-grab active:cursor-grabbing">
                             <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#f59e0b_1.5px,transparent_1.5px)] [background-size:16px_16px] pointer-events-none"></div>
@@ -757,7 +768,7 @@
                             </div>
                         </div>
 
-                        <div class="lg:col-span-4 flex flex-col bg-slate-50 p-3.5 rounded-xl border border-slate-200">
+                        <div class="lg:col-span-4 flex flex-col bg-slate-50 p-3.5 rounded-xl border border-slate-200 max-lg:sticky max-sm:bottom-16 sm:max-lg:bottom-2 max-lg:z-30 max-lg:shadow-2xl">
                             <div class="text-xs sm:text-sm font-bold uppercase text-slate-700 tracking-wider mb-2 flex items-center justify-between">
                                 <span><i class="fa-solid fa-list text-amber-500 mr-1.5"></i> Vie Disponibili</span>
                                 <span id="pool-count" class="text-xs bg-slate-200 px-2.5 py-0.5 rounded text-slate-800 font-bold">0</span>
@@ -771,6 +782,10 @@
                         <button onclick="verifyExercise()" class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-lg transition shadow text-sm sm:text-base flex items-center justify-center"><i class="fa-solid fa-check mr-2 text-base"></i> Verifica</button>
                         <button onclick="resetExercise()" class="px-5 sm:px-8 bg-slate-700 hover:bg-slate-800 text-white font-bold py-3.5 rounded-lg transition text-sm sm:text-base flex items-center justify-center"><i class="fa-solid fa-rotate-left mr-2 text-base"></i> Reset</button>
                         <button onclick="showExerciseSolution()" class="px-5 sm:px-8 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-3.5 rounded-lg transition text-sm sm:text-base flex items-center justify-center"><i class="fa-solid fa-eye mr-2 text-base"></i> Soluzione</button>
+                        <button onclick="exHint()" class="px-4 sm:px-5 bg-sky-600 hover:bg-sky-700 text-white font-bold py-3.5 rounded-lg transition text-sm flex items-center justify-center gap-1.5" title="Suggerimento"><i class="fa-solid fa-lightbulb"></i> <span class="hidden sm:inline">Suggerimento</span></button>
+                        <button onclick="exRemoveWrong()" class="px-4 sm:px-5 bg-rose-600 hover:bg-rose-700 text-white font-bold py-3.5 rounded-lg transition text-sm flex items-center justify-center gap-1.5" title="Correggi: toglie le vie sbagliate dopo Verifica"><i class="fa-solid fa-eraser"></i> <span class="hidden sm:inline">Correggi</span></button>
+                        <button onclick="exNext(false)" class="px-4 sm:px-5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-lg transition text-sm flex items-center justify-center gap-1.5" title="Piazza successiva"><i class="fa-solid fa-forward-step"></i> <span class="hidden sm:inline">Successiva</span></button>
+                        <button onclick="exNext(true)" class="px-4 sm:px-5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 rounded-lg transition text-sm flex items-center justify-center gap-1.5" title="Piazza casuale"><i class="fa-solid fa-shuffle"></i> <span class="hidden sm:inline">Casuale</span></button>
                     </div>
                     <div id="exercise-feedback" class="mt-3 text-center font-bold text-sm sm:text-base"></div>
                 </div>
@@ -1180,7 +1195,22 @@ let adminPwd = localStorage.getItem("milan_admin_pwd") || "taxi2026";
         function toggleInfoMenu(event) {
             if (event) event.stopPropagation();
             const menu = document.getElementById("header-info-menu");
-            if (menu) menu.classList.toggle("hidden");
+            if (!menu) return;
+            menu.classList.toggle("hidden");
+            if (menu.classList.contains("hidden")) return;
+            // Tiene la tendina dentro lo schermo (sul telefono il pulsante è a sinistra e la tendina usciva dal bordo)
+            menu.style.left = ""; menu.style.right = "";
+            const wrapper = document.getElementById("header-info-dropdown-wrapper");
+            const wr = wrapper.getBoundingClientRect();
+            const mr = menu.getBoundingClientRect();
+            const margin = 8, vw = document.documentElement.clientWidth;
+            let left = mr.left;
+            if (left + mr.width > vw - margin) left = vw - margin - mr.width;
+            if (left < margin) left = margin;
+            if (Math.abs(left - mr.left) > 0.5) {
+                menu.style.right = "auto";
+                menu.style.left = (left - wr.left) + "px";
+            }
         }
 
         function closeInfoMenu() {
@@ -1704,7 +1734,7 @@ async function loadAdminSegnalazioni() {
                 }
 
                 const codesRef = window.collection(window.db, "codes");
-                const q = window.query(codesRef, window.where("codice", "==", inputVal));
+                const q = window.query(codesRef, window.where("codice", "==", inputVal), window.limit(1));
                 const querySnapshot = await window.getDocs(q);
 
                 let codeDocRef = null;
@@ -2556,8 +2586,8 @@ async function loadAdminSegnalazioni() {
             const container = document.getElementById("regolamenti-list");
             container.innerHTML = "";
 
-            let sortedRegolamenti = [...regolamentiData].sort((a, b) => naturalSort(a.title, b.title));
-            let filtered = sortedRegolamenti.filter(r => r.title.toLowerCase().includes(query));
+            let sortedRegolamenti = [...regolamentiData].sort((a, b) => naturalSort(cleanRegTitle(a.title), cleanRegTitle(b.title)));
+            let filtered = sortedRegolamenti.filter(r => r.title.toLowerCase().includes(query) || cleanRegTitle(r.title).toLowerCase().includes(query));
 
             if(filtered.length === 0) {
                 container.innerHTML = `<p class="text-slate-500 col-span-full text-center py-6 text-sm font-medium">Nessun regolamento trovato.</p>`;
@@ -2566,7 +2596,7 @@ async function loadAdminSegnalazioni() {
 
             filtered.forEach(r => {
                 const card = document.createElement("div");
-                card.className = "bg-white border border-slate-200 rounded-xl p-4.5 shadow-sm hover:shadow-md transition flex flex-col justify-between group hover:border-amber-500 cursor-pointer";
+                card.className = "bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between group hover:border-amber-500 cursor-pointer";
                 card.onclick = () => showRegolamentoDetail(r.id);
                 card.innerHTML = `
                     <div class="flex items-center justify-between mb-2">
@@ -2575,7 +2605,7 @@ async function loadAdminSegnalazioni() {
                                 <i class="fa-solid fa-file-word text-xl text-blue-600"></i>
                             </div>
                             <div>
-                                <h3 class="font-bold text-base sm:text-lg text-slate-900 group-hover:text-amber-700 leading-snug">${r.title}</h3>
+                                <h3 class="font-bold text-base sm:text-lg text-slate-900 group-hover:text-amber-700 leading-snug">${cleanRegTitle(r.title)}</h3>
                                 <span class="text-xs text-slate-500 font-medium">Clicca per leggere o scaricare</span>
                             </div>
                         </div>
@@ -2756,7 +2786,7 @@ async function loadAdminSegnalazioni() {
 
             filtered.forEach(p => {
                 const card = document.createElement("div");
-                card.className = "bg-white border border-slate-200 rounded-xl p-4.5 shadow-sm hover:shadow-md transition flex flex-col justify-between cursor-pointer group hover:border-amber-500";
+                card.className = "bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between cursor-pointer group hover:border-amber-500";
                 card.onclick = () => openDocumentDetailFromData(p);
                 card.innerHTML = `
                     <div class="flex items-center space-x-3.5">
@@ -2788,7 +2818,7 @@ async function loadAdminSegnalazioni() {
 
             filtered.forEach(c => {
                 const card = document.createElement("div");
-                card.className = "bg-white border border-slate-200 rounded-xl p-4.5 shadow-sm hover:shadow-md transition flex flex-col justify-between cursor-pointer group hover:border-amber-500";
+                card.className = "bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between cursor-pointer group hover:border-amber-500";
                 card.onclick = () => openDocumentDetailFromData(c);
                 card.innerHTML = `
                     <div class="flex items-center space-x-3.5">
@@ -3037,29 +3067,61 @@ async function loadAdminSegnalazioni() {
             }
         }
 
+        let statMode = 'lista', statFilter = 'all', statOrder = null;
+        function statShield(name) {
+            const m = String(name).match(/(?:\bSS\b|S\.S\.|statale)\s*(?:n\.?|n°)?\s*(\d+)(bis|ter|dir)?/i) || String(name).match(/(\d+)()/);
+            if (!m) return `<div class="p-3 bg-amber-50 rounded-xl text-amber-600 flex-shrink-0"><i class="fa-solid fa-road text-xl"></i></div>`;
+            return `<div class="w-12 h-14 flex-shrink-0 bg-blue-700 text-white rounded-lg flex flex-col items-center justify-center border-2 border-white ring-1 ring-blue-900 shadow"><span class="text-[9px] font-bold leading-none">SS</span><span class="text-base font-black leading-none">${m[1]}${m[2] || ''}</span></div>`;
+        }
+        function setStatMode(m) { statMode = m; statOrder = null; renderStatali(); }
+        function setStatFilter(f) { statFilter = f; renderStatali(); }
+        function shuffleStatali() { statOrder = [...stataliListDynamic].sort(() => Math.random() - 0.5); renderStatali(); }
+        function toggleStatDesc(btn) {
+            const p = btn.previousElementSibling;
+            p.classList.toggle("line-clamp-3");
+            btn.textContent = p.classList.contains("line-clamp-3") ? "Mostra tutto" : "Riduci";
+        }
+        function statFav(i) { docFlip('fav', 'stat', window._statView[i]); renderStatali(); }
+
         function renderStatali() {
             const query = document.getElementById("search-statale").value.toLowerCase();
             const container = document.getElementById("statali-list");
             container.innerHTML = "";
 
-            let filtered = stataliListDynamic.filter(s => s.toLowerCase().includes(query));
-            if(filtered.length === 0) {
-                container.innerHTML = `<p class="text-slate-500 col-span-full text-center py-6 text-sm font-medium">Nessuna strada statale trovata.</p>`;
+            const base = (statMode === 'ripasso' && statOrder) ? statOrder.filter(x => stataliListDynamic.includes(x)) : stataliListDynamic;
+            const filtered = base.filter(s => (s.toLowerCase().includes(query) || String(stataliDescriptions[s] || "").toLowerCase().includes(query)) && (statFilter !== 'fav' || docIsFav('stat', s)));
+            window._statView = filtered;
+            const pill = (on, txt, fn) => `<button onclick="${fn}" class="px-3 py-1.5 rounded-full text-xs font-bold border ${on ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-700 border-slate-300'}">${txt}</button>`;
+            const nFav = stataliListDynamic.filter(s => docIsFav('stat', s)).length;
+            container.insertAdjacentHTML("beforeend", `<div class="col-span-full flex flex-wrap items-center gap-2">${pill(statMode === 'lista', 'Lista', "setStatMode('lista')")}${pill(statMode === 'ripasso', 'Ripasso', "setStatMode('ripasso')")}<span class="mx-1 text-slate-300">|</span>${pill(statFilter === 'all', 'Tutte', "setStatFilter('all')")}${pill(statFilter === 'fav', '★ Preferite (' + nFav + ')', "setStatFilter('fav')")}${statMode === 'ripasso' ? '<button onclick="shuffleStatali()" class="px-3 py-1.5 rounded-full text-xs font-bold bg-indigo-600 text-white"><i class="fa-solid fa-shuffle mr-1"></i>Mescola</button>' : ''}</div>`);
+
+            if (filtered.length === 0) {
+                container.insertAdjacentHTML("beforeend", `<p class="text-slate-500 col-span-full text-center py-6 text-sm font-medium">Nessuna strada statale trovata.</p>`);
                 return;
             }
 
-            filtered.forEach(s => {
+            filtered.forEach((s, i) => {
                 const desc = stataliDescriptions[s] || "Nessuna descrizione aggiuntiva inserita.";
+                const fav = docIsFav('stat', s);
+                let descHtml;
+                if (statMode === 'ripasso') {
+                    descHtml = `<button onclick="this.nextElementSibling.classList.remove('hidden');this.classList.add('hidden')" class="mt-2 px-3 py-1.5 bg-indigo-600 text-white rounded-lg text-xs font-bold">Mostra descrizione</button><p class="hidden text-xs sm:text-sm text-slate-600 font-medium pl-1 leading-relaxed mt-2">${desc}</p>`;
+                } else if (desc.length > 140) {
+                    descHtml = `<p class="line-clamp-3 text-xs sm:text-sm text-slate-600 font-medium pl-1 leading-relaxed">${desc}</p><button onclick="toggleStatDesc(this)" class="mt-1 text-xs font-bold text-amber-700">Mostra tutto</button>`;
+                } else {
+                    descHtml = `<p class="text-xs sm:text-sm text-slate-600 font-medium pl-1 leading-relaxed">${desc}</p>`;
+                }
                 const card = document.createElement("div");
-                card.className = "bg-white border border-slate-200 rounded-xl p-4.5 shadow-sm hover:shadow-md transition flex flex-col justify-between";
+                card.className = "relative bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between";
                 card.innerHTML = `
                     <div>
-                        <div class="flex items-center space-x-3.5 mb-2.5">
-                            <div class="p-3 bg-amber-50 rounded-xl text-amber-600"><i class="fa-solid fa-road text-xl"></i></div>
+                        <div class="flex items-center gap-3.5 mb-2.5 pr-8">
+                            ${statShield(s)}
                             <h3 class="font-bold text-base sm:text-lg text-slate-900 leading-snug">${s}</h3>
                         </div>
-                        <p class="text-xs sm:text-sm text-slate-600 font-medium pl-1 leading-relaxed">${desc}</p>
+                        ${descHtml}
                     </div>
+                    <button onclick="statFav(${i})" aria-label="Preferita" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/80 border border-slate-200"><i class="fa-${fav ? 'solid text-amber-500' : 'regular text-slate-400'} fa-star"></i></button>
                 `;
                 container.appendChild(card);
             });
@@ -3651,13 +3713,14 @@ async function loadAdminSegnalazioni() {
 
             assignedSlots = {};
             lastVerificationResults = {};
+            exResetState();
             resetMapTransform();
             renderSlotsAndPool();
         }
 
         function updateMapTransform() {
             const wrapper = document.getElementById("orbit-container-box");
-            if (wrapper) { wrapper.style.transform = `translate(${mapPanX}px, ${mapPanY}px) scale(${mapScale})`; }
+            if (wrapper) { wrapper.style.transform = `translate(${mapPanX}px, ${mapPanY}px) scale(${mapScale * (window.exFit || 1)})`; }
         }
 
         function zoomMap(delta) {
@@ -3677,6 +3740,7 @@ async function loadAdminSegnalazioni() {
             assignedSlots = {};
             lastVerificationResults = {};
             selectedStreetForTap = null;
+            exResetState();
             renderSlotsAndPool();
             const feedback = document.getElementById("exercise-feedback");
             if (feedback) feedback.textContent = "";
@@ -3736,141 +3800,338 @@ async function loadAdminSegnalazioni() {
 
         let lastVerificationResults = {};
 
+        let exMode = localStorage.getItem('milan_ex_mode') || 'prova';
+        let exScope = localStorage.getItem('milan_ex_scope') || 'tutte';
+        let exLocked = {}, exHintSlots = {}, exPoolOrder = null, exSelectedSlot = null;
+        let exMistakes = 0, exHints = 0, exSolutionUsed = false, exDone = false;
+        let exLastPlaced = null, exWrongFlash = null, exLastSig = "", exVerifyCount = 0;
+        window.exFit = 1;
+
+        function exLS(k, d) { try { return JSON.parse(localStorage.getItem(k)) || d; } catch (e) { return d; } }
+        function exSV(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+        function exVibe(p) { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
+
+        function exGet() {
+            let confs = [...currentExPiazza.confluences];
+            let top = confs[0];
+            if (customDescriptions[currentExPiazza.name]) {
+                const f = Object.keys(customDescriptions[currentExPiazza.name]).find(k => confs.includes(k));
+                if (f) top = f;
+            }
+            const ti = confs.indexOf(top);
+            if (ti > 0) confs = confs.slice(ti).concat(confs.slice(0, ti));
+            return { confs, top };
+        }
+
+        function exResetState() {
+            exLocked = {}; exHintSlots = {}; exPoolOrder = null; exSelectedSlot = null;
+            exMistakes = 0; exHints = 0; exSolutionUsed = false; exDone = false;
+            exLastPlaced = null; exWrongFlash = null; exLastSig = ""; exVerifyCount = 0;
+        }
+
+        function exRecord(pct, clean) {
+            const id = currentExPiazza.id;
+            const all = exLS('milan_ex_stats', {});
+            const st = all[id] || { att: 0, perf: 0, best: 0, last: 0 };
+            st.att++; if (clean) st.perf++; st.last = pct; st.best = Math.max(st.best, pct); st.ts = Date.now();
+            all[id] = st; exSV('milan_ex_stats', all);
+            const errs = exLS('milan_piazze_errors', {});
+            if (pct === 100 && !exSolutionUsed) {
+                const studied = exLS('milan_studied_piazze', []);
+                if (!studied.includes(id)) { studied.push(id); exSV('milan_studied_piazze', studied); }
+            }
+            if (clean) {
+                if (errs[id]) { errs[id].n = (errs[id].n || 0) + 1; if (errs[id].n >= 2) delete errs[id]; exSV('milan_piazze_errors', errs); }
+            } else if (pct < 100) { errs[id] = { n: 0 }; exSV('milan_piazze_errors', errs); }
+        }
+
+        function exCelebrate() {
+            const vp = document.getElementById("map-viewport");
+            if (!vp) return;
+            const colors = ['#f59e0b', '#10b981', '#38bdf8', '#f43f5e', '#a78bfa'];
+            for (let i = 0; i < 28; i++) {
+                const d = document.createElement("div");
+                d.className = "ex-confetti";
+                d.style.left = (Math.random() * 100) + "%";
+                d.style.background = colors[i % 5];
+                d.style.animationDelay = (Math.random() * 0.4) + "s";
+                vp.appendChild(d);
+                setTimeout(() => d.remove(), 2200);
+            }
+            exVibe([30, 40, 30]);
+        }
+
+        function renderExBar() {
+            const el = document.getElementById("ex-bar");
+            if (!el || !currentExPiazza) return;
+            const n = exGet().confs.length - 1;
+            const placed = Object.keys(assignedSlots).filter(k => Number(k) > 0).length;
+            const pct = n > 0 ? Math.round(placed * 100 / n) : 0;
+            const st = exLS('milan_ex_stats', {})[currentExPiazza.id];
+            const pill = (on, txt, fn) => `<button onclick="${fn}" class="px-3 py-1.5 rounded-full text-xs font-bold border ${on ? 'bg-amber-500 text-white border-amber-500' : 'bg-white text-slate-700 border-slate-300'}">${txt}</button>`;
+            el.innerHTML = `<div class="flex flex-wrap items-center gap-2 mb-2">
+                ${pill(exMode === 'prova', 'Prova', "exSetMode('prova')")}${pill(exMode === 'guidata', 'Guidata', "exSetMode('guidata')")}
+                <span class="mx-1 text-slate-300">|</span>
+                ${pill(exScope === 'tutte', 'Tutte', "exSetScope('tutte')")}${pill(exScope === 'fav', 'Preferiti', "exSetScope('fav')")}${pill(exScope === 'err', 'Da ripassare', "exSetScope('err')")}
+            </div>
+            <div class="flex items-center gap-3 text-xs font-bold text-slate-600">
+                <span>${placed}/${n} posizionate</span>
+                <div class="flex-1 h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-2 bg-amber-500 rounded-full transition-all" style="width:${pct}%"></div></div>
+                ${exMode === 'guidata' ? `<span class="text-red-600">Errori ${exMistakes}</span>` : ''}${exHints ? `<span class="text-sky-600">Suggerimenti ${exHints}</span>` : ''}
+            </div>
+            ${st ? `<p class="text-[11px] text-slate-500 mt-1">Questa piazza: ultimo risultato ${st.last}%, migliore ${st.best}%, perfette ${st.perf} su ${st.att} tentativi.</p>` : ''}`;
+        }
+
+        function exLayout(total, slotW, slotH, vpW, vpH, isMobile) {
+            const ratio = (vpW && vpH) ? Math.min(1.5, Math.max(0.8, vpW / vpH)) : 1.2;
+            const hw = slotW / 2, hh = slotH / 2, gap = 10, ch = isMobile ? 60 : 68;
+            const overlap = (rx, ry) => {
+                const p = [];
+                for (let i = 0; i < total; i++) { const a = -Math.PI / 2 - (i / total) * 2 * Math.PI; p.push([Math.cos(a) * rx, Math.sin(a) * ry]); }
+                for (let i = 0; i < total; i++) {
+                    if (Math.abs(p[i][0]) < hw + ch + 4 && Math.abs(p[i][1]) < hh + ch + 4) return true;
+                    for (let j = i + 1; j < total; j++) {
+                        if (Math.abs(p[i][0] - p[j][0]) < 2 * hw + gap && Math.abs(p[i][1] - p[j][1]) < 2 * hh + gap) return true;
+                    }
+                }
+                return false;
+            };
+            let ry = isMobile ? 120 : 150, rx = ry * ratio;
+            for (let k = 0; k < 120 && overlap(rx, ry); k++) { ry *= 1.04; rx = ry * ratio; }
+            return { rx, ry };
+        }
+
         function renderSlotsAndPool() {
+            if (!currentExPiazza) return;
             const slotsContainer = document.getElementById("map-slots-container");
             slotsContainer.innerHTML = "";
+            const { confs, top } = exGet();
+            const total = confs.length;
+            const isMobile = window.innerWidth < 640;
+            const slotW = isMobile ? 115 : 145;
+            const slotH = isMobile ? 60 : 54;
+            const vp = document.getElementById("map-viewport");
+            const { rx, ry } = exLayout(total, slotW, slotH, vp ? vp.clientWidth : 0, vp ? vp.clientHeight : 0, isMobile);
+            const needW = 2 * rx + slotW + 24, needH = 2 * ry + slotH + 24;
+            window.exFit = (vp && vp.clientWidth) ? Math.max(0.5, Math.min(1, vp.clientWidth / needW, vp.clientHeight / needH)) : 1;
+            updateMapTransform();
 
-            let confluences = [...currentExPiazza.confluences];
-            let topStreet = confluences[0];
-            if (customDescriptions[currentExPiazza.name]) {
-                const foundCustom = Object.keys(customDescriptions[currentExPiazza.name]).find(k => confluences.includes(k));
-                if (foundCustom) { topStreet = foundCustom; }
-            }
+            if (exMode === 'guidata') { confs.forEach((c, i) => { if (i > 0 && assignedSlots[i] === c) exLocked[i] = true; }); }
 
-            const topIdx = confluences.indexOf(topStreet);
-            if (topIdx > 0) { confluences = confluences.slice(topIdx).concat(confluences.slice(0, topIdx)); }
-
-            const total = confluences.length;
-            const baseRadius = window.innerWidth >= 640 ? 175 : 120;
-            const dynamicRadius = Math.max(baseRadius, total * 18);
-
-            confluences.forEach((confStreet, index) => {
+            let svg = `<svg style="position:absolute;left:50%;top:50%;width:1px;height:1px;overflow:visible;pointer-events:none;z-index:5"><ellipse rx="${rx}" ry="${ry}" fill="none" stroke="#f59e0b" stroke-opacity=".18" stroke-dasharray="4 6"/>`;
+            let slotEls = "";
+            const slots = [];
+            confs.forEach((c, index) => {
                 const angle = -Math.PI / 2 - (index / total) * 2 * Math.PI;
-                const x = Math.cos(angle) * dynamicRadius;
-                const y = Math.sin(angle) * dynamicRadius;
+                const x = Math.cos(angle) * rx, y = Math.sin(angle) * ry;
+                const v = assignedSlots[index];
+                let cls = "orbit-slot border-2 rounded-xl p-2 text-center flex items-center justify-center text-white text-[11px] sm:text-xs font-bold shadow-lg transition ";
+                let inner = "", icon = "", stroke = "#f59e0b", op = ".2";
+                if (index === 0) {
+                    cls += "bg-amber-600 border-amber-300 font-black ring-2 ring-amber-400 shadow-xl";
+                    inner = `<span class="truncate px-1"><i class="fa-solid fa-thumbtack text-amber-200 mr-1 text-[10px]"></i>${top}</span>`;
+                    op = ".5";
+                } else {
+                    if (exWrongFlash === index) { cls += "bg-red-600 border-red-300 ring-2 ring-red-400 ex-shake"; stroke = "#ef4444"; op = ".7"; }
+                    else if (exHintSlots[index]) { cls += "bg-sky-600 border-sky-300 ring-2 ring-sky-400 font-black"; stroke = "#38bdf8"; op = ".7"; }
+                    else if (exLocked[index] || lastVerificationResults[index] === true) { cls += "bg-emerald-600 border-emerald-300 ring-2 ring-emerald-400 font-black"; stroke = "#10b981"; op = ".7"; icon = ` <i class="fa-solid fa-check ml-1"></i>`; }
+                    else if (lastVerificationResults[index] === false) { cls += "bg-red-600 border-red-300 ring-2 ring-red-400 font-black"; stroke = "#ef4444"; op = ".7"; icon = ` <i class="fa-solid fa-xmark ml-1"></i>`; }
+                    else if (v !== undefined) { cls += "bg-amber-500 border-amber-400 font-black"; op = ".5"; }
+                    else if (exSelectedSlot === index) { cls += "bg-slate-800/90 border-amber-300 ring-2 ring-amber-300 ex-sel"; op = ".5"; }
+                    else { cls += "bg-slate-800/90 border-dashed border-amber-500/70"; }
+                    if (exLastPlaced === index && v !== undefined) cls += " ex-pop";
+                    inner = v !== undefined ? `<span>${v}</span>${icon}` : `<span class="text-amber-300 opacity-80"><i class="fa-solid fa-plus"></i></span>`;
+                }
+                svg += `<line x1="0" y1="0" x2="${x}" y2="${y}" stroke="${stroke}" stroke-opacity="${op}" stroke-width="1.5"/>`;
+                const am = -Math.PI / 2 - ((index + 0.5) / total) * 2 * Math.PI;
+                const ax = Math.cos(am) * rx, ay = Math.sin(am) * ry;
+                const rot = Math.atan2(-ry * Math.cos(am), rx * Math.sin(am)) * 180 / Math.PI;
+                svg += `<polygon points="-6,-5 6,0 -6,5" fill="#f59e0b" fill-opacity=".7" transform="translate(${ax},${ay}) rotate(${rot})"/>`;
+                slots.push({ index, cls, inner, x, y });
+            });
+            svg += `</svg>`;
+            slotsContainer.insertAdjacentHTML("beforeend", svg);
 
+            slots.forEach(sl => {
                 const slot = document.createElement("div");
-                let slotClasses = "orbit-slot border-2 rounded-xl p-2 text-center flex items-center justify-center text-white text-[11px] sm:text-xs font-bold shadow-lg transition ";
-                if (index === 0) {
-                    slotClasses += "bg-amber-600 border-amber-300 font-black ring-2 ring-amber-400 shadow-xl";
-                } else if (lastVerificationResults[index] !== undefined) {
-                    if (lastVerificationResults[index]) { slotClasses += "bg-emerald-600 border-emerald-300 font-black ring-2 ring-emerald-400"; }
-                    else { slotClasses += "bg-red-600 border-red-300 font-black ring-2 ring-red-400"; }
-                } else if (assignedSlots[index]) {
-                    slotClasses += "bg-amber-500 border-amber-400 font-black";
-                } else {
-                    slotClasses += "bg-slate-800/90 border-dashed border-amber-500/70";
-                }
-
-                slot.className = slotClasses;
-                slot.style.left = `calc(50% + ${x}px)`;
-                slot.style.top = `calc(50% + ${y}px)`;
-
-                if (index === 0) {
-                    slot.innerHTML = `<span class="truncate px-1"><i class="fa-solid fa-thumbtack text-amber-200 mr-1 text-[10px]"></i>${topStreet}</span>`;
-                } else if(assignedSlots[index] !== undefined) {
-                    slot.innerHTML = `<span>${assignedSlots[index]}</span>`;
-                } else {
-                    slot.innerHTML = `<span class="text-amber-300 opacity-80">Riquadro ${index + 1}</span>`;
-                }
-
-                slot.onclick = (e) => {
-                    e.stopPropagation();
-                    if (index === 0) return;
-                    lastVerificationResults = {};
-                    if (assignedSlots[index]) { delete assignedSlots[index]; }
-                    if (selectedStreetForTap && selectedStreetForTap.uniqueKey !== undefined) {
-                        assignedSlots[index] = selectedStreetForTap.street;
-                        selectedStreetForTap = null;
-                    }
-                    renderSlotsAndPool();
+                slot.className = sl.cls;
+                slot.style.left = `calc(50% + ${sl.x}px)`;
+                slot.style.top = `calc(50% + ${sl.y}px)`;
+                slot.innerHTML = `<span class="absolute -top-2 -left-2 w-5 h-5 rounded-full bg-slate-900 border border-amber-400 text-amber-300 text-[10px] font-black flex items-center justify-center">${sl.index + 1}</span>${sl.inner}`;
+                slot.onclick = (e) => { e.stopPropagation(); exSlotClick(sl.index); };
+                slot.ondragover = (ev) => { if (sl.index !== 0 && !exLocked[sl.index] && !exHintSlots[sl.index]) ev.preventDefault(); };
+                slot.ondrop = (ev) => {
+                    ev.preventDefault();
+                    const k = Number(ev.dataTransfer.getData("text/plain"));
+                    if (k > 0 && confs[k] !== undefined && sl.index !== 0 && !exLocked[sl.index] && !exHintSlots[sl.index]) exPlace(sl.index, confs[k]);
                 };
-
                 slotsContainer.appendChild(slot);
             });
+            exLastPlaced = null;
 
-            let availableItems = [];
-            confluences.forEach((street, origIdx) => {
-                if (origIdx === 0) return;
-                availableItems.push({ street: street, uniqueKey: origIdx });
-            });
-
+            if (!exPoolOrder || exPoolOrder.length !== total - 1) {
+                exPoolOrder = []; for (let k = 1; k < total; k++) exPoolOrder.push(k);
+                exPoolOrder.sort(() => Math.random() - 0.5);
+            }
             const poolContainer = document.getElementById("source-pool");
+            poolContainer.className = "flex flex-wrap content-start gap-2 min-h-[88px] sm:min-h-[350px] max-h-[26vh] sm:max-h-[420px] overflow-y-auto p-2 bg-white border border-slate-200 rounded-lg";
             poolContainer.innerHTML = "";
-            
-            let assignedValues = Object.values(assignedSlots);
-            let remainingItems = availableItems.filter(item => !assignedValues.includes(item.street));
-            remainingItems.sort(() => Math.random() - 0.5);
-            
-            document.getElementById("pool-count").textContent = remainingItems.length;
-
-            remainingItems.forEach(item => {
+            const assignedValues = Object.values(assignedSlots);
+            const remaining = exPoolOrder.map(k => ({ street: confs[k], uniqueKey: k })).filter(it => !assignedValues.includes(it.street));
+            document.getElementById("pool-count").textContent = remaining.length;
+            if (remaining.length === 0) {
+                poolContainer.innerHTML = `<p class="text-xs sm:text-sm text-slate-500 font-semibold p-2">Tutte le vie sono posizionate. Premi Verifica.</p>`;
+            }
+            remaining.forEach(item => {
                 const isSelected = (selectedStreetForTap && selectedStreetForTap.uniqueKey === item.uniqueKey);
                 const card = document.createElement("div");
-                card.className = `street-card p-3 rounded-xl border text-xs sm:text-sm font-bold shadow-sm transition flex items-center justify-between ${isSelected ? 'selected-for-tap border-amber-500 bg-amber-50' : 'bg-white border-slate-200 hover:border-amber-400 text-slate-800'}`;
-                card.innerHTML = `<span>${item.street}</span> <i class="fa-solid fa-hand-pointer text-amber-500 opacity-60"></i>`;
-                
+                card.className = `street-card px-3 py-2 rounded-full border text-xs sm:text-sm font-bold shadow-sm transition inline-flex items-center gap-1.5 cursor-pointer ${isSelected ? 'selected-for-tap' : ''}`;
+                card.draggable = true;
+                card.ondragstart = (ev) => { ev.dataTransfer.setData("text/plain", String(item.uniqueKey)); };
+                card.innerHTML = `<span>${item.street}</span>`;
                 card.onclick = () => {
                     lastVerificationResults = {};
-                    if (selectedStreetForTap && selectedStreetForTap.uniqueKey === item.uniqueKey) {
-                        selectedStreetForTap = null;
-                    } else {
-                        selectedStreetForTap = { street: item.street, uniqueKey: item.uniqueKey };
-                    }
+                    if (exSelectedSlot !== null) { exPlace(exSelectedSlot, item.street); return; }
+                    if (isSelected) { selectedStreetForTap = null; }
+                    else { selectedStreetForTap = { street: item.street, uniqueKey: item.uniqueKey }; }
                     renderSlotsAndPool();
                 };
-
                 poolContainer.appendChild(card);
             });
+            renderExBar();
+        }
+
+        function exSlotClick(index) {
+            if (index === 0 || exLocked[index] || exHintSlots[index]) return;
+            if (selectedStreetForTap && selectedStreetForTap.uniqueKey !== undefined) { exPlace(index, selectedStreetForTap.street); return; }
+            lastVerificationResults = {};
+            if (assignedSlots[index] !== undefined) { delete assignedSlots[index]; exSelectedSlot = null; renderSlotsAndPool(); return; }
+            exSelectedSlot = (exSelectedSlot === index) ? null : index;
+            renderSlotsAndPool();
+        }
+
+        function exPlace(index, street) {
+            const { confs } = exGet();
+            lastVerificationResults = {};
+            assignedSlots[index] = street;
+            selectedStreetForTap = null; exSelectedSlot = null; exLastPlaced = index;
+            if (exMode === 'guidata') {
+                if (confs[index] === street) { exLocked[index] = true; exVibe(30); }
+                else {
+                    exMistakes++; exWrongFlash = index; exVibe([40, 40, 40]);
+                    renderSlotsAndPool();
+                    setTimeout(() => {
+                        if (assignedSlots[index] === street && !exLocked[index]) { delete assignedSlots[index]; }
+                        if (exWrongFlash === index) exWrongFlash = null;
+                        renderSlotsAndPool();
+                    }, 900);
+                    return;
+                }
+            }
+            renderSlotsAndPool();
+            exCheckComplete();
+        }
+
+        function exCheckComplete() {
+            if (exMode !== 'guidata' || exDone || !currentExPiazza) return;
+            const { confs } = exGet();
+            const n = confs.length - 1;
+            if (n > 0 && confs.every((c, i) => i === 0 || assignedSlots[i] === c)) {
+                exDone = true;
+                const pct = Math.max(0, Math.round(100 * (n - Math.min(exMistakes, n)) / n));
+                exRecord(pct, exMistakes === 0 && exHints === 0 && !exSolutionUsed);
+                const fb = document.getElementById("exercise-feedback");
+                fb.className = "mt-3 text-center font-bold text-sm sm:text-base text-emerald-600";
+                fb.textContent = `🎉 Piazza completata! Errori: ${exMistakes}, suggerimenti: ${exHints}.`;
+                exCelebrate(); renderExBar();
+            }
         }
 
         function verifyExercise() {
-            let confluences = [...currentExPiazza.confluences];
-            let topStreet = confluences[0];
-            if (customDescriptions[currentExPiazza.name]) {
-                const foundCustom = Object.keys(customDescriptions[currentExPiazza.name]).find(k => confluences.includes(k));
-                if (foundCustom) topStreet = foundCustom;
-            }
-            let topIdx = confluences.indexOf(topStreet);
-            if (topIdx > 0) { confluences = confluences.slice(topIdx).concat(confluences.slice(0, topIdx)); }
-
+            if (!currentExPiazza) return;
+            const { confs } = exGet();
             lastVerificationResults = {};
-            let allCorrect = true;
-
-            confluences.forEach((confStreet, idx) => {
+            const n = confs.length - 1;
+            let ok = 0, empty = 0;
+            confs.forEach((c, idx) => {
                 if (idx === 0) return;
-                let userVal = assignedSlots[idx];
-                if (userVal !== undefined && userVal === confStreet) {
-                    lastVerificationResults[idx] = true;
-                } else {
-                    lastVerificationResults[idx] = false;
-                    allCorrect = false;
-                }
+                const v = assignedSlots[idx];
+                if (v === c) { lastVerificationResults[idx] = true; ok++; }
+                else { lastVerificationResults[idx] = false; if (v === undefined) empty++; }
             });
-
+            const pct = n > 0 ? Math.round(ok * 100 / n) : 100;
+            const sig = JSON.stringify(assignedSlots);
+            if (sig !== exLastSig) {
+                exLastSig = sig; exVerifyCount++;
+                exRecord(pct, pct === 100 && !exSolutionUsed && exHints === 0 && exVerifyCount === 1 && (exMode !== 'guidata' || exMistakes === 0));
+            }
             renderSlotsAndPool();
-
             const feedback = document.getElementById("exercise-feedback");
-            if (allCorrect) {
+            if (pct === 100) {
                 feedback.className = "mt-3 text-center font-bold text-sm sm:text-base text-emerald-600";
                 feedback.textContent = "🎉 Ottimo! Tutte le confluenze sono posizionate correttamente in senso antiorario!";
+                exCelebrate();
             } else {
                 feedback.className = "mt-3 text-center font-bold text-sm sm:text-base text-red-600";
-                feedback.textContent = "❌ Alcune posizioni non rispettano la sequenza antioraria.";
+                feedback.textContent = `❌ ${ok} su ${n} corrette` + (empty ? ` (${empty} riquadri vuoti)` : "") + ". Premi Correggi per togliere solo quelle sbagliate.";
+                exVibe([40, 40, 40]);
             }
         }
 
+        function exRemoveWrong() {
+            if (!currentExPiazza) return;
+            const wrong = Object.keys(lastVerificationResults).filter(k => lastVerificationResults[k] === false && assignedSlots[k] !== undefined);
+            if (Object.keys(lastVerificationResults).length === 0) { showToast("Premi prima Verifica."); return; }
+            wrong.forEach(k => { delete assignedSlots[k]; });
+            const keep = {};
+            Object.keys(lastVerificationResults).forEach(k => { if (lastVerificationResults[k] === true) keep[k] = true; });
+            selectedStreetForTap = null; exSelectedSlot = null;
+            renderSlotsAndPool();
+            lastVerificationResults = keep; renderSlotsAndPool();
+            showToast(wrong.length ? `Tolte ${wrong.length} vie sbagliate` : "Nessuna via sbagliata da togliere");
+        }
+
+        function exHint() {
+            if (!currentExPiazza) return;
+            const { confs } = exGet();
+            const wrong = [];
+            for (let i = 1; i < confs.length; i++) { if (assignedSlots[i] !== confs[i]) wrong.push(i); }
+            if (wrong.length === 0) { showToast("Hai già posizionato tutto correttamente."); return; }
+            const i = wrong[Math.floor(Math.random() * wrong.length)];
+            Object.keys(assignedSlots).forEach(k => { if (assignedSlots[k] === confs[i]) delete assignedSlots[k]; });
+            assignedSlots[i] = confs[i]; exHintSlots[i] = true; exHints++; exLastPlaced = i;
+            lastVerificationResults = {}; selectedStreetForTap = null; exSelectedSlot = null;
+            renderSlotsAndPool();
+            exCheckComplete();
+        }
+
+        function exSetMode(m) { exMode = m; localStorage.setItem('milan_ex_mode', m); resetExercise(); }
+        function exSetScope(sc) {
+            exScope = sc; localStorage.setItem('milan_ex_scope', sc); renderExBar();
+            showToast(sc === 'fav' ? "Successiva/Casuale useranno i preferiti" : sc === 'err' ? "Successiva/Casuale useranno le piazze da ripassare" : "Successiva/Casuale useranno tutte le piazze");
+        }
+        function exCandidates() {
+            const fav = exLS('milan_fav_piazze', []);
+            const err = Object.keys(exLS('milan_piazze_errors', {})).map(Number);
+            let idxs = piazzeData.map((p, i) => i).filter(i => piazzeData[i].confluences.length > 1);
+            if (exScope === 'fav') idxs = idxs.filter(i => fav.includes(piazzeData[i].id));
+            if (exScope === 'err') idxs = idxs.filter(i => err.includes(piazzeData[i].id));
+            return idxs;
+        }
+        function exNext(random) {
+            const c = exCandidates();
+            if (!c.length) { showToast(exScope === 'fav' ? "Nessuna piazza tra i preferiti." : "Nessuna piazza da ripassare 🎉"); return; }
+            const sel = document.getElementById("exercise-select");
+            const cur = Number(sel.value);
+            let next;
+            if (random) { const o = c.filter(i => i !== cur); next = o.length ? o[Math.floor(Math.random() * o.length)] : c[0]; }
+            else { next = c.find(i => i > cur); if (next === undefined) next = c[0]; }
+            sel.value = next;
+            loadExercise();
+        }
+
         function showExerciseSolution() {
+            exSolutionUsed = true;
             assignedSlots = {};
             lastVerificationResults = {};
             let confluences = [...currentExPiazza.confluences];
@@ -4095,7 +4356,7 @@ function runGS(){
   stataliListDynamic.forEach(x=>{if(low(x).includes(q))out.push(['Statale',x,'statali',0]);});
   percorsiData.forEach(x=>{if(low(x.title).includes(q))out.push(['Percorso',x.title,'percorsi',x.title]);});
   cerchieData.forEach(x=>{if(low(x.title).includes(q))out.push(['Cerchia',x.title,'cerchie',0]);});
-  regolamentiData.forEach(x=>{if(low(x.title).includes(q))out.push(['Regolamento',x.title,'regolamenti',x.title]);});
+  regolamentiData.forEach(x=>{if(low(x.title).includes(q)||low(cleanRegTitle(x.title)).includes(q))out.push(['Regolamento',cleanRegTitle(x.title),'regolamenti',x.title]);});
   window._gsOut=out.slice(0,40);
   r.innerHTML=window._gsOut.length?window._gsOut.map((o,i)=>`<button onclick="gsGo(_gsOut[${i}][2],_gsOut[${i}][3])" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 hover:bg-amber-50 flex items-center gap-2"><span class="px-2 py-0.5 bg-amber-100 text-amber-900 rounded text-[10px] font-extrabold uppercase flex-shrink-0">${o[0]}</span><span class="text-sm font-semibold text-slate-900 truncate">${o[1]}</span></button>`).join(''):'<p class="text-sm text-slate-500 text-center py-4">Nessun risultato.</p>';
 }
@@ -4122,9 +4383,346 @@ hb('fa-moon','Tema chiaro/scuro',()=>{SV('milan_dark',!LS('milan_dark',false));a
 hb('fa-text-height','Dimensione testo',()=>{SV('milan_fs',(LS('milan_fs',0)+1)%3);applyPrefs();});
 document.querySelectorAll('button[title]:not([aria-label])').forEach(b=>b.setAttribute('aria-label',b.title));
 renderHomeStats();
+(function(){
+  const bn=document.querySelector('#tab-esercizio .bg-amber-50.border-amber-200');
+  if(bn){ if(localStorage.getItem('milan_ex_banner')==='0'){bn.style.display='none';}
+    else{bn.style.position='relative';bn.style.paddingRight='34px';const x=document.createElement('button');x.innerHTML='&times;';x.setAttribute('aria-label','Chiudi suggerimento');x.style.cssText='position:absolute;top:4px;right:10px;font-size:20px;line-height:1';x.onclick=()=>{bn.style.display='none';localStorage.setItem('milan_ex_banner','0');};bn.appendChild(x);} }
+  let rt;window.addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(!$('tab-esercizio').classList.contains('hidden')&&typeof currentExPiazza!=='undefined'&&currentExPiazza)renderSlotsAndPool();},200);});
+})();
 
 /* USO OFFLINE */
 if('serviceWorker' in navigator&&location.protocol.indexOf('http')===0){window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));}
+})();
+</script>
+<script>
+(function(){
+const $=id=>document.getElementById(id);
+const LS=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+const SV=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const toast=m=>{if(window.showToast)window.showToast(m)};
+const SMALL=new Set(['a','al','alla','allo','ai','agli','alle','da','dal','dalla','dai','dei','del','dello','della','degli','delle','di','e','ed','il','in','la','le','lo','i','gli','nel','nella','nei','nelle','per','su','sul','sulla','con','o','un','una']);
+function cleanRegTitle(t){
+  let s=String(t==null?'':t).replace(/\.(docx?|pdf)$/i,'').replace(/[_\-–—]+/g,' ').replace(/\s+/g,' ').trim();
+  if(!s)return String(t==null?'':t);
+  const low=s===s.toLowerCase(),up=s===s.toUpperCase()&&/[A-Z]/.test(s);
+  if(!low&&!up)return s.charAt(0).toUpperCase()+s.slice(1);
+  return s.split(' ').map((w,i)=>{
+    const lw=w.toLowerCase();
+    if(i>0&&SMALL.has(lw))return lw;
+    if(up&&w.length<=3&&/^[A-Z0-9]+$/.test(w))return w;
+    const m=lw.match(/^([a-zà-ù]+)['’](.+)$/i);
+    if(m)return (i===0?m[1].charAt(0).toUpperCase()+m[1].slice(1):m[1])+"'"+m[2].charAt(0).toUpperCase()+m[2].slice(1);
+    return lw.charAt(0).toUpperCase()+lw.slice(1);}).join(' ');
+}
+window.cleanRegTitle=cleanRegTitle;
+const FK='milan_fav_docs',DK='milan_done_docs';
+const dk=(sec,t)=>sec+':'+t;
+const isF=(sec,t)=>LS(FK,[]).includes(dk(sec,t));
+const isD=(sec,t)=>LS(DK,[]).includes(dk(sec,t));
+function flip(key,sec,t){const l=LS(key,[]);const k=dk(sec,t);const i=l.indexOf(k);if(i>=0)l.splice(i,1);else l.push(k);SV(key,l);}
+window.docIsFav=isF;
+window.docFlip=(kind,sec,t)=>flip(kind==='fav'?FK:DK,sec,t);
+
+/* ===== Schede Percorsi / Cerchie / Regolamenti: preferiti, studiati, filtri ===== */
+const SEC={perc:{data:()=>percorsiData,render:'renderPercorsi',list:'percorsi-list',input:'search-percorso'},
+ cerc:{data:()=>cerchieData,render:'renderCerchie',list:'cerchie-list',input:'search-cerchia'},
+ reg:{data:()=>regolamentiData,render:'renderRegolamenti',list:'regolamenti-list',input:'search-regolamento'}};
+const filt={perc:'all',cerc:'all',reg:'all'};
+function decorate(sec){
+  const c=SEC[sec],box=$(c.list);if(!box)return;
+  let bar=$('tools-'+sec);
+  if(!bar){bar=document.createElement('div');bar.id='tools-'+sec;bar.className='flex flex-wrap items-center gap-2 mb-3';box.parentNode.insertBefore(bar,box);}
+  const q=($(c.input).value||'').toLowerCase();
+  const all=c.data();
+  const dt=t=>sec==='reg'?cleanRegTitle(t):t;
+  let list=[...all].sort((a,b)=>naturalSort(dt(a.title),dt(b.title))).filter(x=>x.title.toLowerCase().includes(q)||dt(x.title).toLowerCase().includes(q));
+  const nF=all.filter(x=>isF(sec,x.title)).length,nD=all.filter(x=>isD(sec,x.title)).length;
+  const pill=(on,txt,f)=>`<button onclick="docFilter('${sec}','${f}')" class="px-3 py-1.5 rounded-full text-xs font-bold border ${on?'bg-amber-500 text-white border-amber-500':'bg-white text-slate-700 border-slate-300'}">${txt}</button>`;
+  bar.innerHTML=pill(filt[sec]==='all','Tutti','all')+pill(filt[sec]==='fav',`★ Preferiti (${nF})`,'fav')+pill(filt[sec]==='done',`✓ Studiati (${nD})`,'done')+`<span class="text-xs text-slate-500 font-semibold">${nD}/${all.length} studiati</span>`;
+  let cards=[...box.children];
+  if(cards.length!==list.length)return;
+  if(sec==='cerc'){
+    const rk=cerchiaRanks(all);
+    const pairs=cards.map((card,i)=>({card,d:list[i]})).sort((a,b)=>cmpCerchia(a.d,b.d,rk));
+    pairs.forEach(p=>box.appendChild(p.card));list=pairs.map(p=>p.d);cards=pairs.map(p=>p.card);
+  }
+  let shown=0;
+  cards.forEach((card,i)=>{
+    const d=list[i],f=isF(sec,d.title),dn=isD(sec,d.title);
+    const show=filt[sec]==='all'||(filt[sec]==='fav'&&f)||(filt[sec]==='done'&&dn);
+    card.classList.add('relative');card.style.display=show?'':'none';if(show)shown++;
+    const star=document.createElement('button');star.setAttribute('aria-label','Preferito');
+    star.className='absolute top-2 right-2 w-8 h-8 rounded-full bg-white/80 border border-slate-200';
+    star.innerHTML=`<i class="fa-${f?'solid text-amber-500':'regular text-slate-400'} fa-star"></i>`;
+    star.onclick=e=>{e.stopPropagation();flip(FK,sec,d.title);window[c.render]();};
+    card.appendChild(star);
+    if(dn){const b=document.createElement('span');b.className='absolute bottom-2 right-3 text-emerald-600 text-xs font-black';b.innerHTML='<i class="fa-solid fa-circle-check mr-1"></i>Studiato';card.appendChild(b);}
+  });
+  if(shown===0){const p=document.createElement('p');p.className='text-slate-500 col-span-full text-center py-6 text-sm font-medium';p.textContent='Nessun elemento in questo filtro.';box.appendChild(p);}
+}
+window.docFilter=(sec,f)=>{filt[sec]=f;window[SEC[sec].render]();};
+Object.keys(SEC).forEach(sec=>{const n=SEC[sec].render,o=window[n];window[n]=function(){o.apply(this,arguments);try{decorate(sec);if(sec==='cerc')drawRings();}catch(e){console.error(e)}};});
+
+/* ===== Cerchie: anelli concentrici ===== */
+const ORDW=['prima','seconda','terza','quarta','quinta','sesta','settima','ottava'];
+function cerchiaOrder(t){
+  const l=String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if(/ester/.test(l))return 5;
+  if(/\b9[01]\b|filo/.test(l))return 4;
+  if(/tranvi|tramvi|\btram\b/.test(l))return 3;
+  if(/bastion|spagnol/.test(l))return 2;
+  if(/navigl/.test(l))return 1;
+  for(let i=0;i<ORDW.length;i++){if(new RegExp('\\b'+ORDW[i]+'\\b').test(l))return i+1;}
+  return null;
+}
+function cerchiaRanks(all){
+  const rk=new Map();all.forEach(d=>rk.set(d,cerchiaOrder(d.title)));
+  if(all.length===5){
+    const used=new Set(all.map(d=>rk.get(d)).filter(r=>r!==null)),free=[1,2,3,4,5].filter(r=>!used.has(r));
+    const unk=all.filter(d=>rk.get(d)===null).sort((a,b)=>naturalSort(a.title,b.title));
+    if(unk.length&&unk.length===free.length)unk.forEach((d,i)=>rk.set(d,free[i]));
+  }
+  return rk;
+}
+function cmpCerchia(a,b,rk){
+  const ra=rk.get(a),rb=rk.get(b);
+  if(ra!==null&&rb!==null&&ra!==rb)return ra-rb;
+  if(ra!==null&&rb===null)return -1;
+  if(ra===null&&rb!==null)return 1;
+  return naturalSort(a.title,b.title);
+}
+function drawRings(){
+  const list=$('cerchie-list');if(!list)return;
+  const data=[...cerchieData],n=data.length;let box=$('cerchie-rings');
+  if(n<2||n>8){if(box)box.remove();return;}
+  const rk=cerchiaRanks(data);
+  const ok=data.every(d=>rk.get(d)!==null);
+  const sorted=[...data].sort((a,b)=>cmpCerchia(a,b,rk));
+  window._cerchieSorted=sorted;
+  const W=240,c=W/2,R=c-6,pal=['#f59e0b','#fb923c','#38bdf8','#818cf8','#34d399','#f472b6','#a3e635','#94a3b8'];
+  let svg=`<svg viewBox="0 0 ${W} ${W}" class="w-full max-w-[220px] flex-shrink-0" role="img" aria-label="Cerchie di Milano dal centro verso l'esterno">`;
+  for(let i=n-1;i>=0;i--){svg+=`<circle cx="${c}" cy="${c}" r="${R*(i+1)/n}" fill="${pal[i%8]}" fill-opacity=".85" stroke="#fff" stroke-width="2" style="cursor:pointer" onclick="openCerchiaByIndex(${i})"><title>${esc(sorted[i].title)}</title></circle>`;}
+  for(let i=0;i<n;i++){const y=c-(R*i/n+R*(i+1)/n)/2;svg+=`<text x="${c}" y="${y+4}" text-anchor="middle" font-size="12" font-weight="800" fill="#0f172a" style="pointer-events:none">${i+1}</text>`;}
+  svg+='</svg>';
+  const legend=sorted.map((d,i)=>`<button onclick="openCerchiaByIndex(${i})" class="flex items-center gap-2 text-left px-3 py-2 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm font-bold text-slate-800 hover:border-amber-500"><span class="w-3 h-3 rounded-full flex-shrink-0" style="background:${pal[i%8]}"></span>${i+1} · ${esc(d.title)}</button>`).join('');
+  const note=ok?'':'<p class="text-[11px] text-slate-500 mt-1">Alcune cerchie non sono riconosciute dal nome: le mostro in fondo, in ordine alfabetico.</p>';
+  if(!box){box=document.createElement('div');box.id='cerchie-rings';box.className='flex flex-col sm:flex-row items-center gap-4 mb-4 p-3 bg-slate-50 border border-slate-200 rounded-xl';const tb=$('tools-cerc');list.parentNode.insertBefore(box,tb||list);}
+  box.innerHTML=svg+`<div class="flex-1 w-full"><p class="text-xs font-black uppercase tracking-wider text-slate-500 mb-2">Dal centro verso l'esterno</p><div class="grid grid-cols-1 sm:grid-cols-2 gap-2">${legend}</div>${note}</div>`;
+}
+window.openCerchiaByIndex=i=>{const d=(window._cerchieSorted||[])[i];if(d)openDocumentDetailFromData(d);};
+
+/* ===== Ultimo documento aperto ===== */
+const _odd=window.openDocumentDetailFromData;
+window.openDocumentDetailFromData=function(d){const sec=percorsiData.includes(d)?'perc':'cerc';SV('milan_last_doc',{sec,title:d.title});const r=_odd.apply(this,arguments);setTimeout(refreshDocFlags,0);return r;};
+const _srd=window.showRegolamentoDetail;
+window.showRegolamentoDetail=function(id){const r=regolamentiData.find(x=>x.id===id);if(r)SV('milan_last_doc',{sec:'reg',id,title:r.title});const res=_srd.apply(this,arguments);if(r){const te=$('regolamento-detail-title');if(te){te.dataset.raw=r.title;te.textContent=cleanRegTitle(r.title);}}return res;};
+const _opd=window.openPoiCategoryDirect;
+window.openPoiCategoryDirect=function(n){SV('milan_last_doc',{sec:'poi',title:n});return _opd.apply(this,arguments);};
+window.openLastDoc=function(){
+  const l=LS('milan_last_doc',null);if(!l)return;
+  if(l.sec==='perc'||l.sec==='cerc'){const d=(l.sec==='perc'?percorsiData:cerchieData).find(x=>x.title===l.title);if(!d){toast('Documento non più disponibile');return;}switchTab(l.sec==='perc'?'percorsi':'cerchie');openDocumentDetailFromData(d);}
+  else if(l.sec==='reg'){const d=regolamentiData.find(x=>x.id===l.id||x.title===l.title);if(!d){toast('Documento non più disponibile');return;}switchTab('regolamenti');showRegolamentoDetail(d.id);}
+  else{switchTab('punti-interesse');openPoiCategoryDirect(l.title);}
+};
+const _rhs=window.renderHomeStats;
+window.renderHomeStats=function(){
+  _rhs.apply(this,arguments);
+  const el=$('home-stats'),l=LS('milan_last_doc',null);
+  if(el&&l){const N={perc:'Percorso',cerc:'Cerchia',reg:'Regolamento',poi:"Punti d'interesse"};
+    el.insertAdjacentHTML('beforeend',`<button onclick="openLastDoc()" class="mt-2 w-full text-left px-4 py-3 bg-white border border-slate-200 rounded-xl text-sm font-bold text-slate-800 flex items-center gap-2"><i class="fa-solid fa-clock-rotate-left text-amber-500"></i><span class="truncate">Continua: ${N[l.sec]} · ${esc(l.sec==='reg'?cleanRegTitle(l.title):l.title)}</span></button>`);}
+};
+
+/* ===== Voce: arresto coordinato ===== */
+let autoOn=false,rdTok=0;
+const _sa=window.stopAllAudioEngine;
+window.stopAllAudioEngine=function(){autoOn=false;rdTok++;setAutoBtn(false);document.querySelectorAll('.rd-play').forEach(b=>{b.innerHTML='<i class="fa-solid fa-volume-high"></i> Ascolta';});return _sa.apply(this,arguments);};
+['closePercorsoDetail','closeRegolamentoDetail','closePoiDetail'].forEach(n=>{const o=window[n];window[n]=function(){stopAllAudioEngine();closeMem();const r=o.apply(this,arguments);refreshAll();return r;};});
+function refreshAll(){try{renderPercorsi();renderCerchie();renderRegolamenti();decoratePoi();}catch(e){}}
+
+/* ===== Finestra Percorsi/Cerchie: strumenti di studio ===== */
+const modal=$('percorso-detail-view'),card=modal.firstElementChild;card.classList.add('relative');
+const tb=$('btn-toggle-view').parentNode;tb.classList.add('flex-wrap');
+const row=tb.parentNode;
+const bc='px-3.5 py-2 text-white font-bold rounded-lg text-xs sm:text-sm transition flex items-center gap-1.5 shadow-sm ';
+function mk(id,html,cls,fn,label){const b=document.createElement('button');b.id=id;b.className=bc+cls;b.innerHTML=html;b.onclick=fn;if(label)b.setAttribute('aria-label',label);tb.appendChild(b);return b;}
+mk('pc-fav','<i class="fa-regular fa-star"></i>','bg-slate-700 hover:bg-slate-800',()=>{const d=curDoc();flip(FK,d.sec,d.title);refreshDocFlags();},'Preferito');
+mk('pc-done','<i class="fa-solid fa-circle-check"></i> <span class="hidden sm:inline">Studiato</span>','bg-slate-700 hover:bg-slate-800',()=>{const d=curDoc();flip(DK,d.sec,d.title);refreshDocFlags();},'Segna come studiato');
+mk('pc-mem','<i class="fa-solid fa-brain"></i> <span class="hidden sm:inline">A memoria</span>','bg-indigo-600 hover:bg-indigo-700',()=>openMemMode());
+mk('pc-auto','<i class="fa-solid fa-circle-play"></i> <span id="pc-auto-t" class="hidden sm:inline">Leggi tappe</span>','bg-sky-600 hover:bg-sky-700',()=>toggleAutoRead());
+const prog=document.createElement('div');prog.id='pc-prog';prog.className='hidden h-1.5 bg-slate-200';prog.innerHTML='<div class="h-1.5 bg-amber-500 transition-all" style="width:0"></div>';row.insertAdjacentElement('afterend',prog);
+function curDoc(){return{sec:percorsiData.some(x=>x.title===currentActiveDocTitle)?'perc':'cerc',title:currentActiveDocTitle};}
+function refreshDocFlags(){const d=curDoc(),f=isF(d.sec,d.title),dn=isD(d.sec,d.title);
+  const bf=$('pc-fav'),bd=$('pc-done');if(!bf)return;
+  bf.innerHTML=`<i class="fa-${f?'solid text-amber-300':'regular'} fa-star"></i>`;
+  bd.className=bc+(dn?'bg-emerald-600 hover:bg-emerald-700':'bg-slate-700 hover:bg-slate-800');}
+const _rdm=window.renderDocumentModalContent;
+window.renderDocumentModalContent=function(){_rdm.apply(this,arguments);prog.classList.toggle('hidden',!isSingleStepMode);const n=currentDocumentSteps.length||1;prog.firstElementChild.style.width=((currentStepIndex+1)*100/n)+'%';};
+const area=$('percorso-single-step-container').parentNode;let tx=0,ty=0;
+area.addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY;},{passive:true});
+area.addEventListener('touchend',e=>{if(!isSingleStepMode||$('mem-ov'))return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.5){dx<0?nextPercorsoStep():prevPercorsoStep();}},{passive:true});
+document.addEventListener('keydown',e=>{if(modal.classList.contains('hidden')||!isSingleStepMode||$('mem-ov'))return;if(e.key==='ArrowRight')nextPercorsoStep();if(e.key==='ArrowLeft')prevPercorsoStep();});
+
+function setAutoBtn(on){const t=$('pc-auto-t');if(t)t.textContent=on?'Ferma':'Leggi tappe';}
+function speakStep(tok){
+  if(!autoOn||tok!==rdTok)return;
+  renderDocumentModalContent();
+  const u=new SpeechSynthesisUtterance(`Tappa ${currentStepIndex+1}. ${currentDocumentSteps[currentStepIndex]}`);u.lang='it-IT';u.rate=.95;
+  u.onend=()=>{if(!autoOn||tok!==rdTok)return;if(currentStepIndex<currentDocumentSteps.length-1){currentStepIndex++;setTimeout(()=>speakStep(tok),500);}else{autoOn=false;setAutoBtn(false);}};
+  u.onerror=()=>{};speechSynthesis.speak(u);
+}
+window.toggleAutoRead=function(){
+  if(autoOn){stopAllAudioEngine();return;}
+  if(!('speechSynthesis' in window)){toast('Sintesi vocale non supportata');return;}
+  if(!currentDocumentSteps||!currentDocumentSteps.length)return;
+  stopAllAudioEngine();autoOn=true;setAutoBtn(true);
+  if(!isSingleStepMode){isSingleStepMode=true;updateViewModeUI();}
+  speakStep(rdTok);
+};
+
+/* ===== Modalità a memoria ===== */
+let mem=null;
+function memBox(){let o=$('mem-ov');if(!o){o=document.createElement('div');o.id='mem-ov';o.className='absolute inset-0 z-20 bg-slate-50 flex flex-col';card.appendChild(o);}return o;}
+function closeMem(){const o=$('mem-ov');if(o)o.remove();mem=null;}
+window.closeMem=closeMem;
+const memHead=()=>`<div class="bg-indigo-700 text-white px-4 py-3 flex justify-between items-center"><span class="font-bold text-sm sm:text-base"><i class="fa-solid fa-brain mr-2"></i>Modalità a memoria</span><button onclick="closeMem()" aria-label="Chiudi" class="text-2xl px-2">&times;</button></div>`;
+window.openMemMode=function(){
+  const n=currentDocumentSteps.length;if(n<2){toast('Servono almeno 2 tappe');return;}
+  stopAllAudioEngine();mem={queue:Array.from({length:n-1},(_,k)=>k+1),pos:0,wrong:[],known:0,shown:false,full:true};memRender();
+};
+function memRender(){
+  const o=memBox(),n=mem.queue.length;
+  if(mem.pos>=n){
+    const pct=Math.round(mem.known*100/n);
+    if(pct>=90&&mem.full){const d=curDoc(),l=LS(DK,[]),k=dk(d.sec,d.title);if(!l.includes(k)){l.push(k);SV(DK,l);toast('Segnato come studiato ✓');}refreshDocFlags();}
+    o.innerHTML=memHead()+`<div class="flex-1 flex flex-col items-center justify-center gap-4 p-6 text-center"><div class="text-5xl font-black ${pct>=90?'text-emerald-600':pct>=60?'text-amber-500':'text-red-600'}">${pct}%</div><p class="text-slate-700 font-semibold">Ricordate ${mem.known} tappe su ${n}.</p><div class="flex flex-wrap gap-2 justify-center">${mem.wrong.length?`<button onclick="memRetryWrong()" class="px-4 py-2.5 bg-red-600 text-white rounded-lg font-bold text-sm">Ripeti le ${mem.wrong.length} sbagliate</button>`:''}<button onclick="openMemMode()" class="px-4 py-2.5 bg-indigo-600 text-white rounded-lg font-bold text-sm">Ricomincia</button><button onclick="closeMem()" class="px-4 py-2.5 bg-slate-700 text-white rounded-lg font-bold text-sm">Chiudi</button></div></div>`;return;
+  }
+  const i=mem.queue[mem.pos];
+  o.innerHTML=memHead()+`<div class="px-4 pt-3"><div class="flex justify-between text-xs font-bold text-slate-600 mb-1"><span>Tappa ${i+1} di ${currentDocumentSteps.length}</span><span>${mem.pos+1}/${n}</span></div><div class="h-2 bg-slate-200 rounded-full overflow-hidden"><div class="h-2 bg-indigo-500" style="width:${mem.pos*100/n}%"></div></div></div>
+  <div class="flex-1 overflow-y-auto flex flex-col items-center justify-center gap-4 p-5 text-center"><p class="text-xs uppercase font-black tracking-wider text-slate-500">Dopo questa tappa…</p>
+  <div class="max-w-xl w-full bg-white border border-slate-200 rounded-2xl p-5 shadow text-lg sm:text-xl font-bold text-slate-900">${esc(currentDocumentSteps[i-1])}</div>
+  <p class="text-sm font-bold text-indigo-700">Qual è la tappa successiva?</p>
+  ${mem.shown?`<div class="max-w-xl w-full bg-emerald-50 border-2 border-emerald-400 rounded-2xl p-5 text-lg sm:text-xl font-bold text-emerald-900">${esc(currentDocumentSteps[i])}</div><div class="flex gap-3"><button onclick="memAns(true)" class="px-5 py-3 bg-emerald-600 text-white rounded-lg font-bold text-sm">Lo sapevo</button><button onclick="memAns(false)" class="px-5 py-3 bg-red-600 text-white rounded-lg font-bold text-sm">Non lo sapevo</button></div>`:`<button onclick="memShow()" class="px-6 py-3 bg-indigo-600 text-white rounded-lg font-bold">Mostra risposta</button>`}</div>`;
+}
+window.memShow=()=>{mem.shown=true;memRender();};
+window.memAns=ok=>{const i=mem.queue[mem.pos];if(ok)mem.known++;else mem.wrong.push(i);mem.pos++;mem.shown=false;memRender();};
+window.memRetryWrong=()=>{mem={queue:mem.wrong.slice(),pos:0,wrong:[],known:0,shown:false,full:false};memRender();};
+
+/* ===== Lettore Regolamenti e Punti d'interesse ===== */
+const RDS=['14px','16px','18px','20px','23px'];
+function clearMarks(box){box.querySelectorAll('mark.rd-hit').forEach(m=>{const p=m.parentNode;p.replaceChild(document.createTextNode(m.textContent),m);p.normalize();});}
+function markAll(box,q){
+  clearMarks(box);if(q.length<2)return[];
+  const src=q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),re=new RegExp(src,'gi'),t=new RegExp(src,'i');
+  const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT,{acceptNode:n=>(n.parentNode.closest('.rd-bar,.rd-toc')||!t.test(n.nodeValue))?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
+  nodes.forEach(n=>{const txt=n.nodeValue;let last=0,m;const fr=document.createDocumentFragment();re.lastIndex=0;
+    while((m=re.exec(txt))){if(m.index>last)fr.appendChild(document.createTextNode(txt.slice(last,m.index)));const mk=document.createElement('mark');mk.className='rd-hit';mk.style.cssText='background:#fde68a;color:#0f172a';mk.textContent=m[0];fr.appendChild(mk);last=m.index+m[0].length;if(!m[0].length)re.lastIndex++;}
+    if(last<txt.length)fr.appendChild(document.createTextNode(txt.slice(last)));n.parentNode.replaceChild(fr,n);});
+  return[...box.querySelectorAll('mark.rd-hit')];
+}
+function chunks(t){const out=[];t=String(t).replace(/\s+/g,' ').trim();while(t.length>0){if(t.length<=240){out.push(t);break;}let c=t.lastIndexOf('. ',240);if(c<80)c=t.lastIndexOf(', ',240);if(c<80)c=t.lastIndexOf(' ',240);if(c<=0)c=240;out.push(t.slice(0,c+1));t=t.slice(c+1).trim();}return out;}
+function readerSetup(box,sec,titleEl){
+  if(box.querySelector('.rd-bar')||box.querySelector('.fa-spinner')||box.querySelector('.text-red-500')||!box.textContent.trim())return;
+  const shown=titleEl.textContent.trim(),title=titleEl.dataset.raw||shown,key=dk(sec,title);
+  const bar=document.createElement('div');bar.className='rd-bar sticky top-0 z-10 mb-3 p-2 bg-white border border-slate-200 rounded-xl shadow flex flex-wrap items-center gap-2';
+  const b='px-2.5 py-1.5 rounded-lg text-xs font-bold border border-slate-300 bg-white text-slate-800 ';
+  bar.innerHTML=`<input type="search" class="rd-q flex-1 min-w-[120px] px-3 py-1.5 border border-slate-300 rounded-lg text-sm" placeholder="Cerca nel testo..." aria-label="Cerca nel testo"><span class="rd-c text-xs font-bold text-slate-500 w-14 text-center"></span>
+   <button class="rd-prev ${b}" aria-label="Risultato precedente">▲</button><button class="rd-next ${b}" aria-label="Risultato successivo">▼</button>
+   <button class="rd-fsm ${b}" aria-label="Riduci testo">A−</button><button class="rd-fsp ${b}" aria-label="Ingrandisci testo">A+</button>
+   <button class="rd-tocb hidden ${b}"><i class="fa-solid fa-list-ul"></i> Indice</button>
+   <button class="rd-play px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white"><i class="fa-solid fa-volume-high"></i> Ascolta</button>
+   <button class="rd-fav ${b}" aria-label="Preferito"></button><button class="rd-done ${b}"></button><button class="rd-res hidden px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-white">Riprendi</button>`;
+  box.insertBefore(bar,box.firstChild);
+  const q=bar.querySelector('.rd-q'),cnt=bar.querySelector('.rd-c');let hits=[],cur=-1,fs=LS('milan_reader_fs',1);
+  const applyFs=()=>{fs=Math.max(0,Math.min(RDS.length-1,fs));box.style.fontSize=RDS[fs];SV('milan_reader_fs',fs);};applyFs();
+  bar.querySelector('.rd-fsm').onclick=()=>{fs--;applyFs();};bar.querySelector('.rd-fsp').onclick=()=>{fs++;applyFs();};
+  const go=d=>{if(!hits.length)return;if(hits[cur])hits[cur].style.background='#fde68a';cur=(cur+d+hits.length)%hits.length;hits[cur].style.background='#f59e0b';hits[cur].scrollIntoView({block:'center',behavior:'smooth'});cnt.textContent=`${cur+1}/${hits.length}`;};
+  const run=()=>{hits=markAll(box,q.value.trim());cur=-1;cnt.textContent=q.value.trim().length<2?'':(hits.length?'':'0');if(hits.length)go(1);};
+  let t;q.oninput=()=>{clearTimeout(t);t=setTimeout(run,200);};q.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();go(e.shiftKey?-1:1);}};
+  bar.querySelector('.rd-next').onclick=()=>go(1);bar.querySelector('.rd-prev').onclick=()=>go(-1);
+  const heads=[...box.querySelectorAll('h1,h2,h3,h4')];
+  if(heads.length){const tbtn=bar.querySelector('.rd-tocb');tbtn.classList.remove('hidden');
+    tbtn.onclick=()=>{let p=box.querySelector('.rd-toc');if(p){p.remove();return;}p=document.createElement('div');p.className='rd-toc mb-3 p-2 bg-white border border-slate-200 rounded-xl shadow max-h-60 overflow-y-auto';
+      heads.forEach(h=>{const x=document.createElement('button');const lv=+h.tagName[1];x.className='block w-full text-left px-2 py-1.5 text-sm font-semibold text-slate-800 hover:bg-amber-50 rounded';x.style.paddingLeft=(8+(lv-1)*12)+'px';x.textContent=h.textContent;x.onclick=()=>{h.style.scrollMarginTop='70px';h.scrollIntoView({behavior:'smooth',block:'start'});p.remove();};p.appendChild(x);});
+      bar.insertAdjacentElement('afterend',p);};}
+  const pb=bar.querySelector('.rd-play');
+  pb.onclick=()=>{
+    if(pb.dataset.on==='1'){stopAllAudioEngine();pb.dataset.on='0';return;}
+    if(!('speechSynthesis' in window)){toast('Sintesi vocale non supportata');return;}
+    stopAllAudioEngine();const cl=box.cloneNode(true);cl.querySelectorAll('.rd-bar,.rd-toc').forEach(x=>x.remove());
+    const parts=chunks(shown+'. '+cl.textContent),tok=rdTok;let i=0;pb.dataset.on='1';pb.innerHTML='<i class="fa-solid fa-stop"></i> Ferma';
+    const next=()=>{if(tok!==rdTok)return;if(i>=parts.length){pb.dataset.on='0';pb.innerHTML='<i class="fa-solid fa-volume-high"></i> Ascolta';return;}const u=new SpeechSynthesisUtterance(parts[i++]);u.lang='it-IT';u.rate=.95;u.onend=next;u.onerror=()=>{};speechSynthesis.speak(u);};next();};
+  const fb=bar.querySelector('.rd-fav'),db=bar.querySelector('.rd-done');
+  const flags=()=>{const f=isF(sec,title),d=isD(sec,title);fb.innerHTML=`<i class="fa-${f?'solid text-amber-500':'regular text-slate-500'} fa-star"></i>`;db.innerHTML=`<i class="fa-solid fa-circle-check ${d?'text-emerald-600':'text-slate-400'}"></i> ${d?'Letto':'Segna letto'}`;};
+  fb.onclick=()=>{flip(FK,sec,title);flags();};db.onclick=()=>{flip(DK,sec,title);flags();};flags();
+  const pos=LS('milan_reader_pos',{}),sv=pos[key],rb=bar.querySelector('.rd-res');
+  if(sv&&sv>0.05){rb.classList.remove('hidden');rb.textContent=`Riprendi (${Math.round(sv*100)}%)`;rb.onclick=()=>{box.scrollTo({top:sv*(box.scrollHeight-box.clientHeight),behavior:'smooth'});rb.classList.add('hidden');};}
+  box._rdKey=key;box._rdT0=Date.now();
+  if(window._readerPendingQuery){q.value=window._readerPendingQuery;window._readerPendingQuery=null;run();}
+}
+[['regolamento-content-box','reg','regolamento-detail-title'],['poi-content-box','poi','poi-detail-title']].forEach(([bid,sec,tid])=>{
+  const box=$(bid);if(!box)return;let st;
+  box.addEventListener('scroll',()=>{if(!box._rdKey||Date.now()-box._rdT0<500)return;clearTimeout(st);st=setTimeout(()=>{const mx=box.scrollHeight-box.clientHeight;if(mx<=0)return;const p=LS('milan_reader_pos',{});p[box._rdKey]=Math.round(box.scrollTop/mx*1000)/1000;SV('milan_reader_pos',p);},400);});
+  new MutationObserver(()=>{if(box.querySelector('.fa-spinner')){box._rdKey=null;return;}readerSetup(box,sec,$(tid));}).observe(box,{childList:true});
+});
+
+/* ===== Punti d'interesse: segni su preferiti/letti ===== */
+function decoratePoi(){
+  document.querySelectorAll('#tab-punti-interesse .grid > button').forEach(b=>{
+    const nm=b.querySelector('span.font-bold');if(!nm)return;const name=nm.textContent.trim();
+    b.classList.add('relative');b.querySelectorAll('.poi-flag').forEach(x=>x.remove());
+    const f=isF('poi',name),dn=isD('poi',name),s=document.createElement('span');s.className='poi-flag absolute top-2 right-3 flex items-center gap-2';
+    s.innerHTML=`${dn?'<i class="fa-solid fa-circle-check text-emerald-600"></i>':''}<span role="button" aria-label="Preferito" class="poi-star cursor-pointer p-1"><i class="fa-${f?'solid text-amber-500':'regular text-slate-400'} fa-star"></i></span>`;
+    s.querySelector('.poi-star').onclick=e=>{e.stopPropagation();flip(FK,'poi',name);decoratePoi();};b.appendChild(s);});
+}
+
+/* ===== Ricerca nel testo di tutti i documenti (si aggiunge alla lente) ===== */
+let idxP=null,idxSig='',gsHooked=false,gt;
+async function getBuf(it){
+  let f=it.d.fileData;
+  if(!f){try{const db=await openDatabase();const key=`${it.prefix}_${it.sec==='reg'?it.d.id:(it.d.id||it.d.title)}`;
+    f=await new Promise(res=>{const rq=db.transaction('wordFiles','readonly').objectStore('wordFiles').get(key);rq.onsuccess=()=>res(rq.result?rq.result.file:null);rq.onerror=()=>res(null);});}catch(e){}}
+  if(!f)return null;
+  if(f instanceof Blob)return f.arrayBuffer();
+  const bin=atob(String(f).split(',')[1]),by=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)by[i]=bin.charCodeAt(i);return by.buffer;
+}
+function buildIndex(){
+  const sig=percorsiData.length+'|'+cerchieData.length+'|'+regolamentiData.length;
+  if(idxP&&sig===idxSig)return idxP;idxSig=sig;
+  idxP=(async()=>{const out=[],docs=[];
+    percorsiData.forEach(d=>docs.push({sec:'perc',d,prefix:'milan_percorsi_data'}));cerchieData.forEach(d=>docs.push({sec:'cerc',d,prefix:'milan_cerchie_data'}));regolamentiData.forEach(d=>docs.push({sec:'reg',d,prefix:'milan_regolamenti_data'}));
+    for(const it of docs){try{const buf=await getBuf(it);if(!buf)continue;const r=await mammoth.extractRawText({arrayBuffer:buf});out.push({sec:it.sec,title:it.d.title,id:it.d.id,text:r.value||''});}catch(e){}}
+    for(const n of ['Stazioni','Monumenti','Ospedali','Teatri','Strutture pubbliche','Uffici pubblici']){try{const rs=await fetch(n.toLowerCase()+'.docx');if(!rs.ok)continue;const r=await mammoth.extractRawText({arrayBuffer:await rs.arrayBuffer()});out.push({sec:'poi',title:n,text:r.value||''});}catch(e){}}
+    out.forEach(o=>o.low=o.text.toLowerCase());return out;})();
+  return idxP;
+}
+async function runTextSearch(){
+  const inp=$('gs-input'),r=$('gs-results');if(!inp||!r)return;
+  const q=inp.value.trim().toLowerCase();const old=$('gs-text');if(old)old.remove();if(q.length<3)return;
+  const idx=await buildIndex();if(inp.value.trim().toLowerCase()!==q)return;
+  const N={perc:'Percorso',cerc:'Cerchia',reg:'Regolamento',poi:"Punti d'interesse"};const hits=[];
+  idx.forEach(d=>{let p=d.low.indexOf(q);if(p<0)return;let n=0,x=p;while(x>=0){n++;x=d.low.indexOf(q,x+q.length);}
+    const a=Math.max(0,p-35),z=Math.min(d.text.length,p+q.length+45);
+    hits.push({d,n,pre:esc(d.text.slice(a,p)),m:esc(d.text.slice(p,p+q.length)),post:esc(d.text.slice(p+q.length,z))});});
+  window._gsText=hits.slice(0,25);window._gsQ=inp.value.trim();
+  const wrap=document.createElement('div');wrap.id='gs-text';wrap.className='mt-3 pt-3 border-t border-slate-200 space-y-1.5';
+  wrap.innerHTML=`<p class="text-xs font-black uppercase tracking-wider text-slate-500">Nel testo dei documenti</p>`+(window._gsText.length?window._gsText.map((h,i)=>`<button onclick="gsOpenDoc(${i})" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 hover:bg-amber-50"><span class="flex items-center gap-2"><span class="px-2 py-0.5 bg-amber-100 text-amber-900 rounded text-[10px] font-extrabold uppercase flex-shrink-0">${N[h.d.sec]}</span><span class="text-sm font-bold text-slate-900 truncate">${esc(h.d.sec==='reg'?cleanRegTitle(h.d.title):h.d.title)}</span><span class="text-[11px] text-slate-500 flex-shrink-0">${h.n}×</span></span><span class="block text-xs text-slate-600 mt-1">…${h.pre}<mark style="background:#fde68a;color:#0f172a">${h.m}</mark>${h.post}…</span></button>`).join(''):'<p class="text-sm text-slate-500 py-2">Nessun risultato nel testo dei documenti.</p>');
+  r.appendChild(wrap);
+}
+window.gsOpenDoc=function(i){
+  const h=(window._gsText||[])[i];if(!h)return;closeGlobalSearch();const d=h.d;
+  if(d.sec==='perc'||d.sec==='cerc'){const o=(d.sec==='perc'?percorsiData:cerchieData).find(x=>x.title===d.title);if(o){switchTab(d.sec==='perc'?'percorsi':'cerchie');openDocumentDetailFromData(o);}}
+  else if(d.sec==='reg'){window._readerPendingQuery=window._gsQ;switchTab('regolamenti');showRegolamentoDetail(d.id);}
+  else{window._readerPendingQuery=window._gsQ;switchTab('punti-interesse');openPoiCategoryDirect(d.title);}
+};
+const _ogs=window.openGlobalSearch;
+window.openGlobalSearch=function(){_ogs.apply(this,arguments);if(!gsHooked){const inp=$('gs-input');if(inp){gsHooked=true;inp.addEventListener('input',()=>{clearTimeout(gt);gt=setTimeout(runTextSearch,300);});}}buildIndex();};
+
+/* ===== Cambio scheda ===== */
+const _st2=window.switchTab;
+window.switchTab=function(t){_st2.apply(this,arguments);try{
+  if(t==='punti-interesse')decoratePoi();if(t==='percorsi')renderPercorsi();if(t==='cerchie')renderCerchie();if(t==='regolamenti')renderRegolamenti();if(t==='statali')renderStatali();}catch(e){}};
 })();
 </script>
 </body>
