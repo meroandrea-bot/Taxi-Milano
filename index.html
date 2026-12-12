@@ -27,6 +27,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getFirestore, collection, getDocs, query, where, updateDoc, doc, addDoc, deleteDoc, setDoc, onSnapshot, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyB9NDTSWiODSZhL0XyQeLL2uzbEYm5yYzA",
@@ -39,6 +40,12 @@
 
         const app = initializeApp(firebaseConfig);
         const db = getFirestore(app);
+        const auth = getAuth(app);
+        window.auth = auth;
+        window.fbSignIn = signInWithEmailAndPassword;
+        window.fbSignOut = signOut;
+        window.fbResetPwd = sendPasswordResetEmail;
+        window.authReady = new Promise(res => { const un = onAuthStateChanged(auth, u => { un(); res(u); }); });
 
         window.db = db;
         window.getDocs = getDocs;
@@ -169,7 +176,7 @@
                 </div>
                 <div class="flex gap-2">
                     <button onclick="handleLogin(false)" class="flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold py-3.5 rounded-lg transition shadow-lg text-base">Accedi</button>
-                    <button onclick="handleLogin(true)" class="px-4 bg-slate-800 hover:bg-slate-700 text-white font-semibold py-3.5 rounded-lg transition text-sm sm:text-base"><i class="fa-solid fa-user-shield mr-1"></i> Admin</button>
+                    <button onclick="openAdminLogin()" class="px-4 bg-slate-800 hover:bg-slate-700 text-white font-semibold py-3.5 rounded-lg transition text-sm sm:text-base"><i class="fa-solid fa-user-shield mr-1"></i> Admin</button>
                 </div>
                 <button id="install-app-btn" onclick="installPWA()" class="hidden w-full mt-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3.5 rounded-lg transition flex items-center justify-center gap-2 text-sm sm:text-base shadow">
                     <i class="fa-solid fa-mobile-screen-button"></i> Installa App sullo Schermo
@@ -179,6 +186,30 @@
                 </button>
                 <div id="login-error" class="text-red-600 text-sm font-semibold text-center hidden">Codice errato o non attivo. Riprova.</div>
             </div>
+        </div>
+    </div>
+
+    <!-- MODALE ACCESSO AMMINISTRATORE (Firebase Authentication) -->
+    <div id="admin-login-modal" role="dialog" aria-label="Accesso amministratore" class="hidden fixed inset-0 z-[60] bg-slate-900/90 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-6 space-y-4">
+            <div class="flex justify-between items-center">
+                <h2 class="text-lg sm:text-xl font-bold text-slate-900 flex items-center"><i class="fa-solid fa-user-shield mr-2 text-red-600"></i> Accesso Amministratore</h2>
+                <button onclick="closeAdminLogin()" aria-label="Chiudi" class="text-2xl px-2 text-slate-500">&times;</button>
+            </div>
+            <div>
+                <label class="block text-xs sm:text-sm font-bold uppercase text-slate-700 mb-1">Email</label>
+                <input type="email" id="admin-login-email" autocomplete="username" class="w-full px-4 py-3 rounded-lg border border-slate-300 text-base" placeholder="email dell'account admin">
+            </div>
+            <div>
+                <label class="block text-xs sm:text-sm font-bold uppercase text-slate-700 mb-1">Password</label>
+                <input type="password" id="admin-login-pwd" autocomplete="current-password" class="w-full px-4 py-3 rounded-lg border border-slate-300 text-base" placeholder="password" onkeydown="if(event.key==='Enter')adminSignIn()">
+            </div>
+            <div id="admin-login-error" class="hidden text-red-600 text-sm font-semibold text-center"></div>
+            <div class="flex gap-2">
+                <button id="admin-login-btn" onclick="adminSignIn()" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-bold py-3 rounded-lg transition">Accedi</button>
+                <button onclick="closeAdminLogin()" class="px-4 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-3 rounded-lg transition">Annulla</button>
+            </div>
+            <button onclick="adminSendPasswordReset(true)" class="w-full text-xs sm:text-sm font-bold text-amber-700 hover:underline">Password dimenticata? Ricevi un'email per reimpostarla</button>
         </div>
     </div>
 
@@ -1041,19 +1072,17 @@
 
                             <!-- 8. PASSWORD & FIREBASE -->
                             <div id="admin-panel-password" class="admin-panel space-y-4 hidden">
-                                <h3 class="font-bold text-base sm:text-lg mb-3 flex items-center text-slate-900"><i class="fa-solid fa-key mr-2 text-red-600"></i> Password Admin & Gestione Utenti</h3>
+                                <h3 class="font-bold text-base sm:text-lg mb-3 flex items-center text-slate-900"><i class="fa-solid fa-key mr-2 text-red-600"></i> Account Admin & Gestione Utenti</h3>
                                 <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-3 shadow-sm">
                                     <div>
-                                        <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">Password Admin Attuale</label>
-                                        <div class="flex gap-2">
-                                            <input type="text" id="admin-current-display-pwd" readonly class="w-full px-3.5 py-2.5 border rounded-lg text-xs sm:text-sm bg-slate-100 font-bold text-slate-700">
-                                        </div>
+                                        <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">Account amministratore collegato</label>
+                                        <input type="text" id="admin-account-email" readonly class="w-full px-3.5 py-2.5 border rounded-lg text-xs sm:text-sm bg-slate-100 font-bold text-slate-800" value="-">
                                     </div>
-                                    <div>
-                                        <label class="block text-xs sm:text-sm font-bold text-slate-700 mb-1">Nuova Password Admin</label>
-                                        <input type="text" id="admin-new-admin-pwd" placeholder="Password admin..." class="w-full px-3.5 py-2.5 border rounded-lg text-xs sm:text-sm bg-white font-semibold">
+                                    <p class="text-xs sm:text-sm text-slate-600">L'accesso admin usa Firebase Authentication: la password non è salvata nell'app. Per cambiarla ricevi un'email con il link di reimpostazione.</p>
+                                    <div class="flex flex-wrap gap-2">
+                                        <button onclick="adminSendPasswordReset(false)" class="flex-1 bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 px-3 rounded-lg text-xs sm:text-sm transition">Invia email per cambiare password</button>
+                                        <button onclick="logoutApp()" class="px-4 bg-red-600 hover:bg-red-700 text-white font-bold py-2.5 rounded-lg text-xs sm:text-sm transition">Esci</button>
                                     </div>
-                                    <button onclick="updateAdminPassword()" class="w-full bg-slate-800 hover:bg-slate-900 text-white font-bold py-2.5 rounded-lg text-xs sm:text-sm transition">Aggiorna Password Admin</button>
                                 </div>
 
                                 <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-3 shadow-sm mt-4">
@@ -1074,7 +1103,6 @@
         </main>
     </div>
 <script>
-let adminPwd = localStorage.getItem("milan_admin_pwd") || "taxi2026";
         let customDescriptions = JSON.parse(localStorage.getItem("milan_custom_descriptions")) || {};
         let percorsiData = JSON.parse(localStorage.getItem("milan_percorsi_data")) || [];
         let cerchieData = JSON.parse(localStorage.getItem("milan_cerchie_data")) || [];
@@ -1413,15 +1441,16 @@ async function loadAdminSegnalazioni() {
                     card.className = "bg-white border border-slate-200 rounded-xl p-4 shadow-sm flex flex-col justify-between space-y-2";
                     card.innerHTML = `
                         <div class="flex justify-between items-start gap-2">
-                            <span class="text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-md"><i class="fa-solid fa-clock mr-1"></i> ${item.data || 'Data non disponibile'}</span>
+                            <span class="text-xs font-bold text-amber-600 bg-amber-50 px-2.5 py-1 rounded-md"><i class="fa-solid fa-clock mr-1"></i> ${escHtmlSegn(item.data || 'Data non disponibile')}</span>
                             <button onclick="deleteSegnalazioneAdmin('${item.id}')" class="text-red-500 hover:text-red-700 text-xs font-bold px-2 py-1 rounded bg-red-50 transition" title="Elimina segnalazione"><i class="fa-solid fa-trash"></i></button>
                         </div>
-                        <p class="text-slate-800 text-sm sm:text-base font-semibold leading-relaxed whitespace-pre-wrap">${item.testo}</p>
+                        <p class="text-slate-800 text-sm sm:text-base font-semibold leading-relaxed whitespace-pre-wrap">${escHtmlSegn(item.testo)}</p>
                     `;
                     container.appendChild(card);
                 });
             } catch (e) {
-                container.innerHTML = `<p class="text-red-500 text-sm font-bold text-center py-6">Errore nel caricamento delle segnalazioni dal Cloud.</p>`;
+                const denied = e && e.code === "permission-denied";
+                container.innerHTML = `<p class="text-red-500 text-sm font-bold text-center py-6">${denied ? "Accesso non autorizzato: esci e rientra come amministratore." : "Errore nel caricamento delle segnalazioni dal Cloud."}</p>`;
             }
         }
 
@@ -1688,7 +1717,6 @@ async function loadAdminSegnalazioni() {
             localStorage.setItem("milan_regolamenti_data", JSON.stringify(regolamentiData));
             localStorage.setItem("milan_statali_descriptions", JSON.stringify(stataliDescriptions));
             localStorage.setItem("milan_statali_list", JSON.stringify(stataliListDynamic));
-            localStorage.setItem("milan_admin_pwd", adminPwd);
         }
 
         async function handleLogin(forceAdmin) {
@@ -1696,23 +1724,7 @@ async function loadAdminSegnalazioni() {
             const err = document.getElementById("login-error");
             err.classList.add("hidden");
 
-            if (forceAdmin) {
-                if (inputVal === adminPwd) {
-                    isAdmin = true;
-                    currentUserId = "admin_user";
-                    currentUserName = "Amministratore";
-                    localStorage.setItem("milan_taxi_logged", "true");
-                    localStorage.setItem("milan_taxi_is_admin", "true");
-                    localStorage.setItem("milan_taxi_user_id", currentUserId);
-                    localStorage.setItem("milan_taxi_user_name", currentUserName);
-                    document.getElementById("btn-admin").classList.remove("hidden");
-                    initApp();
-                } else {
-                    err.textContent = "Password Admin errata.";
-                    err.classList.remove("hidden");
-                }
-                return;
-            }
+            if (forceAdmin) { openAdminLogin(); return; }
 
             if (!inputVal) {
                 err.textContent = "Inserisci un codice valido.";
@@ -1751,7 +1763,7 @@ async function loadAdminSegnalazioni() {
                     return;
                 }
 
-                const isCodeAdmin = codeData.isAdmin === true;
+                const isCodeAdmin = false; // l'accesso admin avviene solo con Firebase Authentication
                 currentUserId = codeDocRef.id;
                 currentUserName = codeData.nomeUtente || codeData.nome || `Utente (${inputVal})`;
 
@@ -1783,6 +1795,7 @@ async function loadAdminSegnalazioni() {
         }
 
         async function logoutApp() {
+            try { if (window.auth && window.auth.currentUser && window.fbSignOut) { await window.fbSignOut(window.auth); } } catch (e) {}
             isAdmin = false;
             currentUserId = null;
             currentUserName = null;
@@ -1844,9 +1857,7 @@ async function loadAdminSegnalazioni() {
             if (tab === 'esercizio') { loadExercise(); setupMapPanAndZoom(); }
             if (tab === 'admin') {
                 populateAdminSelect();
-                document.getElementById("admin-new-admin-pwd").value = adminPwd;
-                const dispPwd = document.getElementById("admin-current-display-pwd");
-                if (dispPwd) dispPwd.value = adminPwd;
+                refreshAdminAccountPanel();
                 switchAdminSubTab('regolamenti');
             }
             if (tab === 'percorsi') { renderPercorsi(); }
@@ -3564,8 +3575,6 @@ async function loadAdminSegnalazioni() {
             });
 
             populateAdminStreets();
-            const dispPwd = document.getElementById("admin-current-display-pwd");
-            if (dispPwd) dispPwd.value = adminPwd;
         }
 
         function filterAdminSelect(selectId, filterText) {
@@ -3633,15 +3642,75 @@ async function loadAdminSegnalazioni() {
             alert("Testo collegamento salvato con successo!");
         }
 
-        function updateAdminPassword() {
-            const input = document.getElementById("admin-new-admin-pwd");
-            const val = input.value.trim();
-            if(!val) { alert("Inserisci una password valida!"); return; }
-            adminPwd = val;
-            saveData();
-            const dispPwd = document.getElementById("admin-current-display-pwd");
-            if (dispPwd) dispPwd.value = adminPwd;
-            alert("Password admin aggiornata con successo!");
+        function escHtmlSegn(x) { return String(x == null ? "" : x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;"); }
+
+        function openAdminLogin() {
+            document.getElementById("admin-login-error").classList.add("hidden");
+            document.getElementById("admin-login-pwd").value = "";
+            document.getElementById("admin-login-modal").classList.remove("hidden");
+            setTimeout(() => { const e = document.getElementById("admin-login-email"); if (e) e.focus(); }, 50);
+        }
+
+        function closeAdminLogin() {
+            document.getElementById("admin-login-modal").classList.add("hidden");
+            document.getElementById("admin-login-pwd").value = "";
+        }
+
+        async function adminSignIn() {
+            const email = document.getElementById("admin-login-email").value.trim();
+            const pwd = document.getElementById("admin-login-pwd").value;
+            const err = document.getElementById("admin-login-error");
+            const btn = document.getElementById("admin-login-btn");
+            const fail = (m) => { err.textContent = m; err.classList.remove("hidden"); };
+            err.classList.add("hidden");
+            if (!email || !pwd) { fail("Inserisci email e password."); return; }
+            if (!window.auth || !window.fbSignIn) { fail("Servizio di accesso non disponibile. Controlla la connessione."); return; }
+            btn.disabled = true;
+            try {
+                await window.fbSignIn(window.auth, email, pwd);
+                // La verifica vera la fanno le regole di Firestore: un account non admin non può leggere le segnalazioni
+                try {
+                    await window.getDocs(window.query(window.collection(window.db, "segnalazioni"), window.limit(1)));
+                } catch (e) {
+                    try { await window.fbSignOut(window.auth); } catch (e2) {}
+                    fail("Questo account non è autorizzato come amministratore.");
+                    return;
+                }
+                isAdmin = true;
+                currentUserId = "admin_user";
+                currentUserName = "Amministratore";
+                localStorage.setItem("milan_taxi_logged", "true");
+                localStorage.setItem("milan_taxi_is_admin", "true");
+                localStorage.setItem("milan_taxi_user_id", currentUserId);
+                localStorage.setItem("milan_taxi_user_name", currentUserName);
+                closeAdminLogin();
+                document.getElementById("btn-admin").classList.remove("hidden");
+                initApp();
+            } catch (e) {
+                const c = String((e && e.code) || "");
+                if (/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)) fail("Email o password errate.");
+                else if (/too-many-requests/.test(c)) fail("Troppi tentativi. Riprova tra qualche minuto.");
+                else if (/network/.test(c)) fail("Controlla la connessione e riprova.");
+                else fail("Accesso non riuscito.");
+            } finally {
+                btn.disabled = false;
+                document.getElementById("admin-login-pwd").value = "";
+            }
+        }
+
+        async function adminSendPasswordReset(fromLogin) {
+            let email = "";
+            if (fromLogin) { email = document.getElementById("admin-login-email").value.trim(); }
+            else if (window.auth && window.auth.currentUser) { email = window.auth.currentUser.email || ""; }
+            if (!email) { alert("Inserisci prima l'email dell'account admin."); return; }
+            if (!window.auth || !window.fbResetPwd) { alert("Servizio non disponibile. Controlla la connessione."); return; }
+            try { await window.fbResetPwd(window.auth, email); } catch (e) {}
+            alert("Se l'indirizzo è registrato, riceverai un'email per reimpostare la password.");
+        }
+
+        function refreshAdminAccountPanel() {
+            const el = document.getElementById("admin-account-email");
+            if (el) el.value = (window.auth && window.auth.currentUser && window.auth.currentUser.email) || "-";
         }
 
         function exportJSON() {
@@ -4223,6 +4292,7 @@ async function loadAdminSegnalazioni() {
         }
 
         window.addEventListener('DOMContentLoaded', async () => {
+            localStorage.removeItem("milan_admin_pwd");
             setupDynamicManifest();
             await loadCloudDatabase();
             
@@ -4233,6 +4303,18 @@ async function loadAdminSegnalazioni() {
             
             if (localStorage.getItem("milan_taxi_logged") === "true") {
                 const storedIsAdmin = localStorage.getItem("milan_taxi_is_admin") === "true";
+                if (storedIsAdmin) {
+                    let adminUser = null;
+                    try { adminUser = window.authReady ? await window.authReady : null; } catch (e) {}
+                    if (!adminUser) {
+                        // sessione admin non più valida: si torna alla schermata di accesso
+                        localStorage.removeItem("milan_taxi_logged");
+                        localStorage.removeItem("milan_taxi_is_admin");
+                        localStorage.removeItem("milan_taxi_user_id");
+                        localStorage.removeItem("milan_taxi_user_name");
+                        return;
+                    }
+                }
                 isAdmin = storedIsAdmin;
                 currentUserId = localStorage.getItem("milan_taxi_user_id") || (storedIsAdmin ? "admin_user" : null);
                 currentUserName = localStorage.getItem("milan_taxi_user_name") || (storedIsAdmin ? "Amministratore" : "Driver");
