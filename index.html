@@ -138,12 +138,16 @@
         @keyframes exPop { 0% { transform: translate(-50%,-50%) scale(.7); } 60% { transform: translate(-50%,-50%) scale(1.12); } 100% { transform: translate(-50%,-50%) scale(1); } }
         @keyframes exShake { 0%,100% { transform: translate(-50%,-50%); } 25% { transform: translate(calc(-50% - 6px),-50%); } 75% { transform: translate(calc(-50% + 6px),-50%); } }
         @keyframes exPulse { 0%,100% { box-shadow: 0 0 0 0 rgba(251,191,36,.6); } 50% { box-shadow: 0 0 0 8px rgba(251,191,36,0); } }
+        @keyframes exShakeRow { 0%,100% { transform: translateX(0); } 25% { transform: translateX(-6px); } 75% { transform: translateX(6px); } }
+        @keyframes exPopRow { 0% { transform: scale(.96); } 60% { transform: scale(1.03); } 100% { transform: scale(1); } }
+        .ex-shake-row { animation: exShakeRow .35s; }
+        .ex-pop-row { animation: exPopRow .25s ease-out; }
         @keyframes exFall { to { transform: translateY(560px) rotate(540deg); opacity: 0; } }
         .ex-pop { animation: exPop .25s ease-out; }
         .ex-shake { animation: exShake .35s; }
         .ex-sel { animation: exPulse 1s infinite; }
         .ex-confetti { position: absolute; top: -10px; width: 8px; height: 12px; border-radius: 2px; z-index: 40; pointer-events: none; animation: exFall 1.6s ease-in forwards; }
-        @media (prefers-reduced-motion: reduce) { .ex-pop, .ex-shake, .ex-sel, .ex-confetti { animation: none; } }
+        @media (prefers-reduced-motion: reduce) { .ex-pop, .ex-shake, .ex-sel, .ex-confetti, .ex-shake-row, .ex-pop-row { animation: none; } }
         @keyframes fadeInUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
         #toast-box { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 90; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; width: 92%; max-width: 420px; }
         .toast-item { background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; font-weight: 600; box-shadow: 0 8px 24px rgba(0,0,0,.35); border: 1px solid #f59e0b; animation: fadeInUp .2s ease-out; }
@@ -1996,7 +2000,7 @@ async function loadAdminSegnalazioni() {
                 return;
             }
 
-            activeQuizQuestions = errorQuestions.sort(() => Math.random() - 0.5);
+            activeQuizQuestions = shuffleFY(errorQuestions);
             currentQuizIndex = 0;
             currentQuizMode = "errori";
             quizUserAnswers = [];
@@ -2229,6 +2233,76 @@ async function loadAdminSegnalazioni() {
             document.getElementById("quiz-lang-screen").classList.remove("hidden");
         }
 
+        function shuffleFY(arr) {
+            const a = arr.slice();
+            for (let i = a.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                const t = a[i]; a[i] = a[j]; a[j] = t;
+            }
+            return a;
+        }
+
+        function quizQId(q) {
+            if (q.id) return String(q.id);
+            return 'd_' + Math.abs(String(q.domanda || "").split('').reduce((acc, c) => ((acc << 5) - acc) + c.charCodeAt(0), 0));
+        }
+        function seenRead(key, dflt) { try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? dflt : v; } catch (e) { return dflt; } }
+        function seenWrite(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); } catch (e) {} }
+
+        // Allenamento: prima le domande non ancora viste, poi le altre (tutte mescolate bene)
+        function orderTrainingQuestions(list) {
+            const seen = new Set(seenRead('milan_seen_train', []));
+            const fresh = list.filter(q => !seen.has(quizQId(q)));
+            if (fresh.length === 0) {
+                list.forEach(q => seen.delete(quizQId(q)));
+                seenWrite('milan_seen_train', [...seen]);
+                return shuffleFY(list);
+            }
+            const old = list.filter(q => seen.has(quizQId(q)));
+            return shuffleFY(fresh).concat(shuffleFY(old));
+        }
+        function markTrainSeen(q) {
+            const seen = new Set(seenRead('milan_seen_train', []));
+            const id = quizQId(q);
+            if (!seen.has(id)) { seen.add(id); seenWrite('milan_seen_train', [...seen]); }
+        }
+
+        // Esame: 4 domande per argomento, evitando quelle uscite di recente finché non sono finite tutte
+        function pickExamQuestions(langChoice) {
+            const topics = ['Regolamento', 'Normativa', 'Geografia', langChoice];
+            const seenObj = seenRead('milan_seen_exam', {});
+            let examPool = [];
+            topics.forEach(top => {
+                const key = top.toLowerCase();
+                const subPool = allQuizQuestions.filter(q => String(q.argomento).toLowerCase() === key);
+                let seenSet = new Set(seenObj[key] || []);
+                const fresh = subPool.filter(q => !seenSet.has(quizQId(q)));
+                let chosen;
+                if (fresh.length >= 4) {
+                    chosen = shuffleFY(fresh).slice(0, 4);
+                } else {
+                    chosen = shuffleFY(fresh);
+                    seenSet = new Set();
+                    const rest = shuffleFY(subPool.filter(q => !chosen.includes(q)));
+                    chosen = chosen.concat(rest.slice(0, 4 - chosen.length));
+                }
+                chosen.forEach(q => seenSet.add(quizQId(q)));
+                seenObj[key] = [...seenSet];
+                examPool = examPool.concat(chosen);
+            });
+            if (examPool.length < 16) {
+                const used = new Set(examPool);
+                const other = shuffleFY(allQuizQuestions.filter(q => !used.has(q)));
+                examPool = examPool.concat(other.slice(0, 16 - examPool.length));
+            }
+            seenWrite('milan_seen_exam', seenObj);
+            return shuffleFY(examPool);
+        }
+        function resetExamHistory() {
+            try { localStorage.removeItem('milan_seen_exam'); localStorage.removeItem('milan_seen_train'); } catch (e) {}
+            showToast("Cronologia delle domande azzerata.");
+        }
+
         function startTrainingSession() {
             const checkboxes = document.querySelectorAll('.quiz-topic-cb:checked');
             const selectedTopics = Array.from(checkboxes).map(cb => cb.value);
@@ -2238,7 +2312,7 @@ async function loadAdminSegnalazioni() {
             let filtered = allQuizQuestions.filter(q => selectedTopics.includes(q.argomento));
             if (filtered.length === 0) { filtered = allQuizQuestions; }
 
-            activeQuizQuestions = filtered.sort(() => Math.random() - 0.5);
+            activeQuizQuestions = orderTrainingQuestions(filtered);
             currentQuizIndex = 0;
             currentQuizMode = "allenamento";
             quizUserAnswers = [];
@@ -2255,23 +2329,7 @@ async function loadAdminSegnalazioni() {
         }
 
         function startExamSession(langChoice) {
-            let targetTopics = ['Regolamento', 'Normativa', 'Geografia', langChoice];
-            let examPool = [];
-
-            targetTopics.forEach(top => {
-                let subPool = allQuizQuestions.filter(q => q.argomento.toLowerCase() === top.toLowerCase());
-                let shuffled = subPool.sort(() => Math.random() - 0.5);
-                examPool = examPool.concat(shuffled.slice(0, 4));
-            });
-
-            if (examPool.length < 16) {
-                let remainingNeeded = 16 - examPool.length;
-                let usedQuestionsSet = new Set(examPool);
-                let otherPool = allQuizQuestions.filter(q => !usedQuestionsSet.has(q)).sort(() => Math.random() - 0.5);
-                examPool = examPool.concat(otherPool.slice(0, remainingNeeded));
-            }
-
-            activeQuizQuestions = examPool.sort(() => Math.random() - 0.5);
+            activeQuizQuestions = pickExamQuestions(langChoice);
             currentQuizIndex = 0;
             currentQuizMode = "esame";
             quizUserAnswers = [];
@@ -2313,6 +2371,7 @@ async function loadAdminSegnalazioni() {
         function renderCurrentQuizQuestion() {
             isQuestionAnswered = false;
             const q = activeQuizQuestions[currentQuizIndex];
+            if (currentQuizMode === "allenamento") { markTrainSeen(q); }
 
             document.getElementById("quiz-progress-text").textContent = `Domanda ${currentQuizIndex + 1} di ${activeQuizQuestions.length}`;
             document.getElementById("quiz-topic-text").textContent = q.argomento;
@@ -3086,7 +3145,7 @@ async function loadAdminSegnalazioni() {
         }
         function setStatMode(m) { statMode = m; statOrder = null; renderStatali(); }
         function setStatFilter(f) { statFilter = f; renderStatali(); }
-        function shuffleStatali() { statOrder = [...stataliListDynamic].sort(() => Math.random() - 0.5); renderStatali(); }
+        function shuffleStatali() { statOrder = shuffleFY([...stataliListDynamic]); renderStatali(); }
         function toggleStatDesc(btn) {
             const p = btn.previousElementSibling;
             p.classList.toggle("line-clamp-3");
@@ -3879,6 +3938,7 @@ async function loadAdminSegnalazioni() {
         let lastVerificationResults = {};
 
         let exMode = localStorage.getItem('milan_ex_mode') || 'prova';
+        let exViewMode = localStorage.getItem('milan_ex_view') || 'auto';
         let exScope = localStorage.getItem('milan_ex_scope') || 'tutte';
         let exLocked = {}, exHintSlots = {}, exPoolOrder = null, exSelectedSlot = null;
         let exMistakes = 0, exHints = 0, exSolutionUsed = false, exDone = false;
@@ -3951,6 +4011,8 @@ async function loadAdminSegnalazioni() {
                 ${pill(exMode === 'prova', 'Prova', "exSetMode('prova')")}${pill(exMode === 'guidata', 'Guidata', "exSetMode('guidata')")}
                 <span class="mx-1 text-slate-300">|</span>
                 ${pill(exScope === 'tutte', 'Tutte', "exSetScope('tutte')")}${pill(exScope === 'fav', 'Preferiti', "exSetScope('fav')")}${pill(exScope === 'err', 'Da ripassare', "exSetScope('err')")}
+                <span class="mx-1 text-slate-300">|</span>
+                ${pill(exViewMode === 'auto', 'Vista auto', "exSetView('auto')")}${pill(exViewMode === 'tabellone', 'Tabellone', "exSetView('tabellone')")}${pill(exViewMode === 'righe', 'Righe', "exSetView('righe')")}
             </div>
             <div class="flex items-center gap-3 text-xs font-bold text-slate-600">
                 <span>${placed}/${n} posizionate</span>
@@ -3985,6 +4047,10 @@ async function loadAdminSegnalazioni() {
             slotsContainer.innerHTML = "";
             const { confs, top } = exGet();
             const total = confs.length;
+            const useRows = exUseRows(total);
+            const vpEl = document.getElementById("map-viewport");
+            if (vpEl) vpEl.classList.toggle("hidden", useRows);
+            exEnsureRowsBox().classList.toggle("hidden", !useRows);
             const isMobile = window.innerWidth < 640;
             const slotW = isMobile ? 115 : 145;
             const slotH = isMobile ? 60 : 54;
@@ -4045,11 +4111,12 @@ async function loadAdminSegnalazioni() {
                 };
                 slotsContainer.appendChild(slot);
             });
+            if (useRows) exRenderRows(confs, top);
             exLastPlaced = null;
 
             if (!exPoolOrder || exPoolOrder.length !== total - 1) {
                 exPoolOrder = []; for (let k = 1; k < total; k++) exPoolOrder.push(k);
-                exPoolOrder.sort(() => Math.random() - 0.5);
+                exPoolOrder = shuffleFY(exPoolOrder);
             }
             const poolContainer = document.getElementById("source-pool");
             poolContainer.className = "flex flex-wrap content-start gap-2 min-h-[88px] sm:min-h-[350px] max-h-[26vh] sm:max-h-[420px] overflow-y-auto p-2 bg-white border border-slate-200 rounded-lg";
@@ -4181,6 +4248,61 @@ async function loadAdminSegnalazioni() {
             lastVerificationResults = {}; selectedStreetForTap = null; exSelectedSlot = null;
             renderSlotsAndPool();
             exCheckComplete();
+        }
+
+        function exUseRows(total) {
+            return exViewMode === 'righe' || (exViewMode === 'auto' && window.innerWidth < 640 && total > 8);
+        }
+        function exSetView(v) { exViewMode = v; localStorage.setItem('milan_ex_view', v); renderSlotsAndPool(); }
+
+        function exEnsureRowsBox() {
+            let box = document.getElementById("ex-rows");
+            if (!box) {
+                const vp = document.getElementById("map-viewport");
+                box = document.createElement("div");
+                box.id = "ex-rows";
+                box.className = "hidden lg:col-span-8 bg-slate-900 rounded-xl p-3 sm:p-4 space-y-2 border border-slate-700";
+                vp.parentNode.insertBefore(box, vp.nextSibling);
+            }
+            return box;
+        }
+
+        function exRenderRows(confs, top) {
+            const box = exEnsureRowsBox();
+            box.innerHTML = `<p class="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-slate-300 px-1 pb-1"><i class="fa-solid fa-arrows-spin text-amber-400 mr-1.5"></i>Senso antiorario: dalla via in alto, verso sinistra</p>`;
+            confs.forEach((c, index) => {
+                const v = assignedSlots[index];
+                let cls = "flex items-center gap-3 px-3 py-3 min-h-[52px] rounded-xl border-2 text-white text-sm sm:text-base font-bold transition ";
+                let text = "", icon = "";
+                if (index === 0) {
+                    cls += "bg-amber-600 border-amber-300 cursor-default";
+                    text = `<i class="fa-solid fa-thumbtack text-amber-200 mr-1.5"></i>${top}`;
+                } else {
+                    cls += "cursor-pointer ";
+                    if (exWrongFlash === index) { cls += "bg-red-600 border-red-300 ex-shake-row"; }
+                    else if (exHintSlots[index]) { cls += "bg-sky-600 border-sky-300"; }
+                    else if (exLocked[index] || lastVerificationResults[index] === true) { cls += "bg-emerald-600 border-emerald-300"; icon = `<i class="fa-solid fa-check"></i>`; }
+                    else if (lastVerificationResults[index] === false) { cls += "bg-red-600 border-red-300"; icon = `<i class="fa-solid fa-xmark"></i>`; }
+                    else if (v !== undefined) { cls += "bg-amber-500 border-amber-400"; }
+                    else if (exSelectedSlot === index) { cls += "bg-slate-800 border-amber-300 ex-sel"; }
+                    else { cls += "bg-slate-800 border-dashed border-amber-500/70"; }
+                    if (exLastPlaced === index && v !== undefined) cls += " ex-pop-row";
+                    text = v !== undefined ? v : `<span class="text-amber-300/80 font-semibold">Tocca per riempire</span>`;
+                }
+                const row = document.createElement("div");
+                row.className = cls;
+                row.innerHTML = `<span class="flex-shrink-0 w-8 h-8 rounded-full bg-slate-900 border border-amber-400 text-amber-300 text-xs font-black flex items-center justify-center">${index + 1}</span><span class="flex-1 min-w-0 break-words">${text}</span>${icon}`;
+                if (index !== 0) {
+                    row.onclick = () => exSlotClick(index);
+                    row.ondragover = (ev) => { if (!exLocked[index] && !exHintSlots[index]) ev.preventDefault(); };
+                    row.ondrop = (ev) => {
+                        ev.preventDefault();
+                        const k = Number(ev.dataTransfer.getData("text/plain"));
+                        if (k > 0 && confs[k] !== undefined && !exLocked[index] && !exHintSlots[index]) exPlace(index, confs[k]);
+                    };
+                }
+                box.appendChild(row);
+            });
         }
 
         function exSetMode(m) { exMode = m; localStorage.setItem('milan_ex_mode', m); resetExercise(); }
@@ -4814,6 +4936,7 @@ window.openGlobalSearch=function(){_ogs.apply(this,arguments);if(!gsHooked){cons
 const _st2=window.switchTab;
 window.switchTab=function(t){_st2.apply(this,arguments);try{
   if(t==='punti-interesse')decoratePoi();if(t==='percorsi')renderPercorsi();if(t==='cerchie')renderCerchie();if(t==='regolamenti')renderRegolamenti();if(t==='statali')renderStatali();}catch(e){}};
+(function(){const ls=document.getElementById('quiz-lang-screen');if(ls){const p=document.createElement('p');p.className='text-xs text-slate-500';p.innerHTML='Le domande vengono estratte evitando quelle già uscite negli ultimi esami, finché non sono uscite tutte. <button class="underline font-bold" onclick="resetExamHistory()">Azzera cronologia</button>';ls.appendChild(p);}})();
 })();
 </script>
 </body>
