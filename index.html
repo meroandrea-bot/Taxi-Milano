@@ -30,10 +30,10 @@
         import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         const firebaseConfig = {
-            apiKey: "AIzaSyB9NDTSWiODSZhL0XyQeLL2uzbEYm5yYzA",
+            apiKey: "AIzaSyB9NDTSWIoDSZhL0XyQElL2uzbEYm5yYzA",
             authDomain: "scuola-taxi.firebaseapp.com",
             projectId: "scuola-taxi",
-            storageBucket: "scuola-taxi.appspot.com",
+            storageBucket: "scuola-taxi.firebasestorage.app",
             messagingSenderId: "1003512667871",
             appId: "1:1003512667871:web:9f4bcd79ec4babad5a136a"
         };
@@ -3664,7 +3664,7 @@ async function loadAdminSegnalazioni() {
             const fail = (m) => { err.textContent = m; err.classList.remove("hidden"); };
             err.classList.add("hidden");
             if (!email || !pwd) { fail("Inserisci email e password."); return; }
-            if (!window.auth || !window.fbSignIn) { fail("Servizio di accesso non disponibile. Controlla la connessione."); return; }
+            if (!window.auth || !window.fbSignIn) { fail("Servizio di accesso non disponibile: il modulo Firebase Authentication non si è caricato. Controlla la connessione, disattiva eventuali blocchi di contenuti e ricarica la pagina."); return; }
             btn.disabled = true;
             try {
                 await window.fbSignIn(window.auth, email, pwd);
@@ -3672,8 +3672,13 @@ async function loadAdminSegnalazioni() {
                 try {
                     await window.getDocs(window.query(window.collection(window.db, "segnalazioni"), window.limit(1)));
                 } catch (e) {
+                    const uid = (window.auth.currentUser && window.auth.currentUser.uid) || "";
                     try { await window.fbSignOut(window.auth); } catch (e2) {}
-                    fail("Questo account non è autorizzato come amministratore.");
+                    if (e && e.code === "permission-denied") {
+                        fail("Account riconosciuto, ma non autorizzato come amministratore. L'UID di questo account è " + uid + ": deve coincidere con quello scritto nelle regole di Firestore.");
+                    } else {
+                        fail("Accesso riuscito, ma la verifica dei permessi non è andata a buon fine (" + ((e && e.code) || "errore sconosciuto") + "). Controlla la connessione e riprova.");
+                    }
                     return;
                 }
                 isAdmin = true;
@@ -3691,7 +3696,11 @@ async function loadAdminSegnalazioni() {
                 if (/invalid-credential|wrong-password|user-not-found|invalid-email/.test(c)) fail("Email o password errate.");
                 else if (/too-many-requests/.test(c)) fail("Troppi tentativi. Riprova tra qualche minuto.");
                 else if (/network/.test(c)) fail("Controlla la connessione e riprova.");
-                else fail("Accesso non riuscito.");
+                else if (/operation-not-allowed/.test(c)) fail("L'accesso con email e password non è abilitato nella console Firebase (Authentication → Metodo di accesso → Email/password).");
+                else if (/user-disabled/.test(c)) fail("Questo account è disabilitato nella console Firebase.");
+                else if (/unauthorized-domain/.test(c)) fail("Dominio non autorizzato: aggiungilo in Authentication → Impostazioni → Domini autorizzati.");
+                else if (/api-key/.test(c)) fail("Chiave Firebase non valida o limitata (" + c + ").");
+                else fail("Accesso non riuscito (" + (c || "errore sconosciuto") + ").");
             } finally {
                 btn.disabled = false;
                 document.getElementById("admin-login-pwd").value = "";
