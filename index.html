@@ -26,7 +26,7 @@
     <!-- FIREBASE SDK (MODULO FIRESTORE) -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getFirestore, collection, getDocs, query, where, updateDoc, doc, addDoc, deleteDoc, setDoc, onSnapshot, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+        import { getFirestore, collection, getDocs, getDoc, query, where, updateDoc, doc, addDoc, deleteDoc, setDoc, onSnapshot, limit } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
         import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged, sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
         const firebaseConfig = {
@@ -49,6 +49,7 @@
 
         window.db = db;
         window.getDocs = getDocs;
+        window.getDoc = getDoc;
         window.collection = collection;
         window.query = query;
         window.where = where;
@@ -313,6 +314,8 @@
                 <button onclick="switchTab('regolamenti')" id="btn-regolamenti" class="px-3.5 py-2 rounded-lg bg-slate-700 font-bold text-xs sm:text-sm whitespace-nowrap transition"><i class="fa-solid fa-scale-balanced mr-1"></i> Regolamenti</button>
                 <button onclick="switchTab('punti-interesse')" id="btn-punti-interesse" class="px-3.5 py-2 rounded-lg bg-slate-700 font-bold text-xs sm:text-sm whitespace-nowrap transition"><i class="fa-solid fa-map-pin mr-1"></i> Punti d'Interesse</button>
                 <button onclick="switchTab('esercizio')" id="btn-esercizio" class="px-3.5 py-2 rounded-lg bg-slate-700 font-bold text-xs sm:text-sm whitespace-nowrap transition"><i class="fa-solid fa-map-location-dot mr-1"></i> Esercizi</button>
+                <button onclick="switchTab('tariffe')" id="btn-tariffe" class="px-3.5 py-2 rounded-lg bg-slate-700 font-bold text-xs sm:text-sm whitespace-nowrap transition"><i class="fa-solid fa-euro-sign mr-1"></i> Tariffe</button>
+                <button onclick="switchTab('posteggi')" id="btn-posteggi" class="px-3.5 py-2 rounded-lg bg-slate-700 font-bold text-xs sm:text-sm whitespace-nowrap transition"><i class="fa-solid fa-square-parking mr-1"></i> Posteggi Taxi</button>
                 <button onclick="switchTab('admin')" id="btn-admin" class="hidden px-3.5 py-2 rounded-lg bg-red-600 font-bold text-xs sm:text-sm whitespace-nowrap transition"><i class="fa-solid fa-lock-open mr-1"></i> Admin</button>
             </nav>
         </header>
@@ -341,6 +344,20 @@
                             <span class="font-bold text-lg sm:text-xl text-slate-900">Quiz per l'esame Ruolo Conducenti</span>
                             <span class="text-xs sm:text-sm text-slate-500 mt-1">Simulatore Allenamento & Esame ufficiale</span>
                         </button>
+
+                        <div class="sm:col-span-2 pt-2">
+                            <div class="text-left text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Strumenti per il lavoro</div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <button onclick="switchTab('posteggi')" class="p-5 bg-slate-50 hover:bg-amber-50 border-2 border-slate-200 hover:border-amber-500 rounded-2xl transition flex items-center gap-4 text-left group shadow-sm">
+                                    <i class="fa-solid fa-square-parking text-4xl text-amber-500 group-hover:scale-110 transition"></i>
+                                    <span><span class="block font-bold text-base sm:text-lg text-slate-900">Posteggi Taxi</span><span class="block text-xs sm:text-sm text-slate-500 mt-0.5">Elenco dei posteggi con navigazione Google Maps e Waze</span></span>
+                                </button>
+                                <button onclick="switchTab('tariffe');TAR.setView('calc')" class="p-5 bg-slate-50 hover:bg-amber-50 border-2 border-slate-200 hover:border-amber-500 rounded-2xl transition flex items-center gap-4 text-left group shadow-sm">
+                                    <i class="fa-solid fa-calculator text-4xl text-amber-500 group-hover:scale-110 transition"></i>
+                                    <span><span class="block font-bold text-base sm:text-lg text-slate-900">Calcola corsa</span><span class="block text-xs sm:text-sm text-slate-500 mt-0.5">Stima del costo da via a via, con tappe</span></span>
+                                </button>
+                            </div>
+                        </div>
                     </div>
 <!-- SOTTOMENU "PREPARARSI ALL'ESAME" -->
                     <div id="home-prep-menu" class="hidden space-y-4 pt-2">
@@ -369,6 +386,12 @@
                                 <i class="fa-solid fa-circle-nodes text-3xl sm:text-4xl text-amber-500 mb-2.5 group-hover:scale-110 transition"></i>
                                 <span class="font-bold text-sm sm:text-lg text-slate-900">Le cinque cerchie principali di Milano</span>
                                 <span class="text-xs text-slate-500 mt-1">Percorsi delle cerchie</span>
+                            </button>
+
+                            <button onclick="switchTab('tariffe');TAR.setView('study')" class="p-4 sm:p-5 bg-slate-50 hover:bg-amber-50 border-2 border-slate-200 hover:border-amber-500 rounded-xl transition flex flex-col items-center text-center group shadow-sm">
+                                <i class="fa-solid fa-euro-sign text-3xl sm:text-4xl text-amber-500 mb-2.5 group-hover:scale-110 transition"></i>
+                                <span class="font-bold text-sm sm:text-lg text-slate-900">Tariffe Taxi</span>
+                                <span class="text-xs text-slate-500 mt-1">Studio delle tariffe</span>
                             </button>
 
                             <button onclick="switchTab('statali')" class="p-4 sm:p-5 bg-slate-50 hover:bg-amber-50 border-2 border-slate-200 hover:border-amber-500 rounded-xl transition flex flex-col items-center text-center group shadow-sm">
@@ -699,6 +722,16 @@
                 </div>
             </div>
 
+            <!-- SCHEDA POSTEGGI TAXI -->
+            <section id="tab-posteggi" class="hidden space-y-4">
+                <div id="posteggi-root"></div>
+            </section>
+
+            <!-- SCHEDA TARIFFE -->
+            <section id="tab-tariffe" class="hidden space-y-4">
+                <div id="tariffe-root"></div>
+            </section>
+
             <!-- SCHEDA STRADE STATALI -->
             <section id="tab-statali" class="hidden space-y-4">
                 <div class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-200">
@@ -875,6 +908,16 @@
 
                             <button onclick="switchAdminSubTab('segnalazioni')" id="admin-menu-segnalazioni" class="w-full text-left px-4 py-3 rounded-lg font-bold text-xs sm:text-sm transition flex items-center justify-between bg-white hover:bg-slate-100 text-slate-800 border border-slate-200">
                                 <span><i class="fa-solid fa-comments mr-2 text-amber-600"></i> Leggi Segnalazioni</span>
+                                <i class="fa-solid fa-chevron-right text-xs opacity-75"></i>
+                            </button>
+
+                            <button onclick="switchAdminSubTab('tariffe')" id="admin-menu-tariffe" class="w-full text-left px-4 py-3 rounded-lg font-bold text-xs sm:text-sm transition flex items-center justify-between bg-white hover:bg-slate-100 text-slate-800 border border-slate-200">
+                                <span><i class="fa-solid fa-euro-sign mr-2 text-red-600"></i> Tariffe Taxi</span>
+                                <i class="fa-solid fa-chevron-right text-xs opacity-75"></i>
+                            </button>
+
+                            <button onclick="switchAdminSubTab('posteggi')" id="admin-menu-posteggi" class="w-full text-left px-4 py-3 rounded-lg font-bold text-xs sm:text-sm transition flex items-center justify-between bg-white hover:bg-slate-100 text-slate-800 border border-slate-200">
+                                <span><i class="fa-solid fa-square-parking mr-2 text-red-600"></i> Posteggi Taxi</span>
                                 <i class="fa-solid fa-chevron-right text-xs opacity-75"></i>
                             </button>
 
@@ -1075,6 +1118,34 @@
                             </div>
 
                             <!-- 8. PASSWORD & FIREBASE -->
+                            <div id="admin-panel-tariffe" class="admin-panel space-y-4 hidden">
+                                <h3 class="font-bold text-base sm:text-lg mb-1 flex items-center text-slate-900"><i class="fa-solid fa-euro-sign mr-2 text-red-600"></i> Tariffe Taxi</h3>
+                                <p class="text-xs text-slate-600">Modifica qui tutte le tariffe. Dopo il salvataggio la scheda Tariffe e il calcolatore usano i nuovi valori. Il calcolo usa costo al km, costo orario e importo dello scatto; metri e secondi per scatto sono solo informativi.</p>
+                                <div id="tar-admin-form" class="bg-white p-4 rounded-xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <button onclick="TAR.save()" class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-bold shadow"><i class="fa-solid fa-floppy-disk mr-1.5"></i> Salva tariffe</button>
+                                    <button onclick="TAR.resetDefaults()" class="px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg text-sm font-bold">Ripristina valori luglio 2024</button>
+                                    <span id="tar-admin-status" class="text-xs font-bold"></span>
+                                </div>
+                            </div>
+
+                            <div id="admin-panel-posteggi" class="admin-panel space-y-4 hidden">
+                                <h3 class="font-bold text-base sm:text-lg mb-1 flex items-center text-slate-900"><i class="fa-solid fa-square-parking mr-2 text-red-600"></i> Posteggi Taxi</h3>
+                                <p class="text-xs text-slate-600">Modifica nome e indirizzo dei posteggi, aggiungine o eliminali. Latitudine e longitudine sono facoltative: se presenti, la navigazione usa quelle e si può ordinare per distanza.</p>
+                                <div class="flex flex-wrap gap-2 items-center">
+                                    <input id="pos-admin-filter" oninput="POS.renderAdmin()" placeholder="Filtra l'elenco..." class="flex-1 min-w-[10rem] px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm bg-white text-slate-900">
+                                    <button onclick="POS.add()" class="px-3.5 py-2.5 bg-slate-800 hover:bg-slate-900 text-white rounded-lg text-xs sm:text-sm font-bold"><i class="fa-solid fa-plus mr-1"></i>Aggiungi</button>
+                                    <button onclick="POS.geocodeMissing()" class="px-3.5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs sm:text-sm font-bold"><i class="fa-solid fa-location-dot mr-1"></i>Trova coordinate mancanti</button>
+                                </div>
+                                <div id="pos-admin-count" class="text-xs font-bold text-slate-500"></div>
+                                <div id="pos-admin-list" class="space-y-2 max-h-[55vh] overflow-y-auto pr-1"></div>
+                                <div class="flex flex-wrap items-center gap-3">
+                                    <button onclick="POS.save()" class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-bold shadow"><i class="fa-solid fa-floppy-disk mr-1.5"></i> Salva elenco</button>
+                                    <button onclick="POS.restore()" class="px-4 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg text-sm font-bold">Ripristina elenco originale</button>
+                                    <span id="pos-admin-status" class="text-xs font-bold"></span>
+                                </div>
+                            </div>
+
                             <div id="admin-panel-password" class="admin-panel space-y-4 hidden">
                                 <h3 class="font-bold text-base sm:text-lg mb-3 flex items-center text-slate-900"><i class="fa-solid fa-key mr-2 text-red-600"></i> Account Admin & Gestione Utenti</h3>
                                 <div class="bg-white p-4 rounded-xl border border-slate-200 space-y-3 shadow-sm">
@@ -1220,6 +1291,10 @@
 
             if (subTabName === 'segnalazioni') {
                 loadAdminSegnalazioni();
+            }
+            if (subTabName === 'posteggi' && window.POS) { POS.adminOpen(); }
+            if (subTabName === 'tariffe' && window.TAR) {
+                TAR.loadCache(); TAR.renderAdmin(); TAR.loaded = false; TAR.refresh();
             }
         }
 
@@ -1839,7 +1914,7 @@ async function loadAdminSegnalazioni() {
             if (quizTimerInterval) clearInterval(quizTimerInterval);
             stopAllAudioEngine();
             
-            ['home', 'quiz', 'enciclopedia', 'percorsi', 'cerchie', 'statali', 'regolamenti', 'punti-interesse', 'esercizio', 'admin'].forEach(t => {
+            ['home', 'quiz', 'enciclopedia', 'percorsi', 'cerchie', 'statali', 'regolamenti', 'punti-interesse', 'esercizio', 'tariffe', 'posteggi', 'admin'].forEach(t => {
                 const el = document.getElementById(`tab-${t}`);
                 if(el) el.classList.add("hidden");
                 const btn = document.getElementById(`btn-${t}`);
@@ -1868,6 +1943,8 @@ async function loadAdminSegnalazioni() {
             if (tab === 'cerchie') { renderCerchie(); }
             if (tab === 'regolamenti') { renderRegolamenti(); }
             if (tab === 'statali') { renderStatali(); }
+            if (tab === 'tariffe' && window.TAR) { TAR.open(); }
+            if (tab === 'posteggi' && window.POS) { POS.open(); }
         }
 
         async function openPoiCategoryDirect(categoryName) {
@@ -4583,7 +4660,7 @@ bar.innerHTML=items.map(i=>`<button id="bn-${i[0]}" onclick="${i[3]}" class="fle
 document.body.appendChild(bar);
 window.toggleMore=function(){let p=$('more-panel');if(p){p.remove();return;}p=document.createElement('div');p.id='more-panel';p.className='sm:hidden fixed bottom-16 right-2 z-50 bg-white rounded-xl shadow-2xl border border-slate-200 py-1.5 w-60 max-h-[60vh] overflow-y-auto';
   nav.querySelectorAll('button').forEach(b=>{if(b.classList.contains('hidden'))return;const x=document.createElement('button');x.className='w-full text-left px-4 py-2.5 text-sm font-bold text-slate-800 hover:bg-amber-50';x.textContent=b.textContent.trim();x.onclick=()=>{p.remove();b.click();};p.appendChild(x);});document.body.appendChild(p);};
-const studioTabs=['enciclopedia','percorsi','cerchie','statali','regolamenti','punti-interesse'];
+const studioTabs=['enciclopedia','percorsi','cerchie','statali','regolamenti','punti-interesse','tariffe'];
 const _st=window.switchTab;
 window.switchTab=function(t){_st.apply(this,arguments);const m=$('more-panel');if(m)m.remove();
   const a=t==='home'?'home':t==='quiz'?'quiz':t==='esercizio'?'esercizio':studioTabs.includes(t)?'studio':'altro';
@@ -4937,6 +5014,715 @@ const _st2=window.switchTab;
 window.switchTab=function(t){_st2.apply(this,arguments);try{
   if(t==='punti-interesse')decoratePoi();if(t==='percorsi')renderPercorsi();if(t==='cerchie')renderCerchie();if(t==='regolamenti')renderRegolamenti();if(t==='statali')renderStatali();}catch(e){}};
 (function(){const ls=document.getElementById('quiz-lang-screen');if(ls){const p=document.createElement('p');p.className='text-xs text-slate-500';p.innerHTML='Le domande vengono estratte evitando quelle già uscite negli ultimi esami, finché non sono uscite tutte. <button class="underline font-bold" onclick="resetExamHistory()">Azzera cronologia</button>';ls.appendChild(p);}})();
+})();
+</script>
+<script>
+/* ===== TARIFFE TAXI: studio, calcolatore (OpenRouteService) e pannello admin ===== */
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur=n=>'€ '+(Math.round(n*100)/100).toFixed(2).replace('.',',');
+const nm=n=>String(n).replace('.',',');
+const clone=o=>JSON.parse(JSON.stringify(o));
+const toast=m=>{if(window.showToast)window.showToast(m);};
+const KEY='milan_tariffe_cfg';
+
+const DEF={
+  versione:'Luglio 2024',
+  deposito:34.48,
+  orsKey:'',
+  traffico:{basso:1.0,medio:1.3,alto:1.7},
+  t1:{nome:'Tariffa 1 – uso convenzionale',scatto:0.10,
+    iniziale:{feriale:4.10,festivo:6.60,notturno:7.90},
+    base:{kmCost:1.32,hourCost:34.48,metersPerClick:75.75,secondsPerClick:10.44},
+    prog1:{threshold:17.35,kmCost:1.98,hourCost:51.72,metersPerClick:50.50,secondsPerClick:6.96},
+    prog2:{kmCost:2.25,speedKmh:50,seconds:60,metersPerClick:44.44},
+    minAeroporto:16.00},
+  c:{nome:'Tariffa C – uso collettivo',scatto:0.04,
+    iniziale:{feriale:1.64,festivo:2.64,notturno:3.16},
+    base:{kmCost:0.53,hourCost:13.79,metersPerClick:75.75,secondsPerClick:10.44},
+    prog1:{threshold:6.94,kmCost:0.79,hourCost:20.69,metersPerClick:50.50,secondsPerClick:6.96},
+    prog2:{kmCost:0.90,speedKmh:50,seconds:60,metersPerClick:44.44},
+    minAeroporto:6.40},
+  fisse:[
+    {id:'MXP-MI',a:'MXP',b:'MI',label:'Aeroporto Malpensa – Milano (qualunque via della città)',prezzo:114},
+    {id:'MXP-RHO',a:'MXP',b:'RHO',label:'Aeroporto Malpensa – Fiera Milano (Rho)',prezzo:94},
+    {id:'MXP-LIN',a:'MXP',b:'LIN',label:'Aeroporto Malpensa – Aeroporto Linate',prezzo:128},
+    {id:'LIN-RHO',a:'LIN',b:'RHO',label:'Aeroporto Linate – Fiera Milano (Rho)',prezzo:68},
+    {id:'MXP-VA',a:'MXP',b:'VA',label:'Aeroporto Malpensa – Varese (qualunque via della città)',prezzo:80},
+    {id:'BGY-MI',a:'BGY',b:'MI',label:'Aeroporto Orio al Serio – Milano (qualunque via della città)',prezzo:128}
+  ]
+};
+const ZONES=[
+  {z:'MXP',name:'Malpensa',lat:45.6306,lon:8.7281,r:3.5},
+  {z:'LIN',name:'Linate',lat:45.4451,lon:9.2767,r:2.2},
+  {z:'BGY',name:'Orio al Serio',lat:45.6739,lon:9.7042,r:2.5},
+  {z:'RHO',name:'Fiera Milano (Rho)',lat:45.5175,lon:9.0870,r:1.8}
+];
+const AIRPORTS=['MXP','LIN','BGY'];
+
+function merge(base,over){
+  if(Array.isArray(base)){
+    if(!Array.isArray(over))return clone(base);
+    return base.map(b=>{const o=over.find(x=>x&&x.id===b.id);return o?Object.assign(clone(b),{prezzo:+o.prezzo>0?+o.prezzo:b.prezzo,label:o.label||b.label}):clone(b);});
+  }
+  if(base&&typeof base==='object'){
+    const out={};
+    Object.keys(base).forEach(k=>{out[k]=merge(base[k],over&&typeof over==='object'?over[k]:undefined);});
+    return out;
+  }
+  if(typeof base==='number')return (typeof over==='number'&&isFinite(over)&&over>=0)?over:base;
+  return (typeof over==='string')?over:base;
+}
+
+/* ---- simulazione del tassametro ---- */
+function simulate(P,fascia,steps,tf,waitSec,airportStart){
+  const th=P.prog1.threshold,p2=P.prog2;
+  const S=steps.map(s=>({d:s.d,t:Math.max(s.t*tf,0.001),fast:false}));
+  // seconda progressione: tratti consecutivi sopra la soglia di velocità per almeno N secondi
+  let run=[],runT=0;
+  const flush=()=>{if(runT>=p2.seconds)run.forEach(s=>s.fast=true);run=[];runT=0;};
+  S.forEach(s=>{const v=s.d/s.t*3.6;if(v>p2.speedKmh){run.push(s);runT+=s.t;}else flush();});
+  flush();
+  if(waitSec>0)S.push({d:0,t:waitSec,fast:false});
+  let M=P.iniziale[fascia];
+  for(const s of S){
+    let rem=1,guard=0;
+    while(rem>1e-9&&guard++<5){
+      const ph=M>=th?1:0,r=ph?P.prog1:P.base;
+      const full=s.fast?s.d/1000*p2.kmCost:Math.max(s.d/1000*r.kmCost,s.t/3600*r.hourCost);
+      const cost=full*rem;
+      if(ph===0&&full>0&&M+cost>th){const frac=(th-M)/full;M=th;rem-=frac;continue;}
+      M+=cost;rem=0;
+    }
+  }
+  let tot=Math.round(M/P.scatto)*P.scatto;
+  tot=Math.round(tot*100)/100;
+  if(airportStart)tot=Math.max(tot,P.minAeroporto);
+  return tot;
+}
+
+const hav=(a,b)=>{const R=6371,t=x=>x*Math.PI/180,dl=t(b[0]-a[0]),dn=t(b[1]-a[1]);
+  const h=Math.sin(dl/2)**2+Math.cos(t(a[0]))*Math.cos(t(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));};
+function zoneOf(pt){
+  if(!pt||!pt.coord)return null;
+  const ll=[pt.coord[1],pt.coord[0]];
+  for(const z of ZONES){if(hav(ll,[z.lat,z.lon])<=z.r)return z.z;}
+  const pr=pt.props||{};
+  const txt=[pr.locality,pr.localadmin,pr.county].map(x=>String(x||'').toLowerCase());
+  if(txt.some(x=>x==='varese'))return 'VA';
+  if(txt.some(x=>x==='milano'||x==='milan'))return 'MI';
+  return null;
+}
+
+/* ---- OpenRouteService ---- */
+async function ors(url,opt){
+  const key=TAR.cfg.orsKey;
+  if(!key)throw new Error('KEY_MISSING');
+  const ctl=new AbortController();const to=setTimeout(()=>ctl.abort(),20000);
+  let res;
+  try{
+    res=await fetch(url+(opt&&opt.method==='POST'?'':(url.includes('?')?'&':'?')+'api_key='+encodeURIComponent(key)),Object.assign({signal:ctl.signal},opt&&opt.method==='POST'?{method:'POST',headers:{'Content-Type':'application/json','Authorization':key},body:JSON.stringify(opt.body)}:{}));
+  }catch(e){clearTimeout(to);throw new Error(e.name==='AbortError'?'TIMEOUT':'NETWORK');}
+  clearTimeout(to);
+  if(res.status===401||res.status===403)throw new Error('KEY_INVALID');
+  if(res.status===429)throw new Error('QUOTA');
+  let j=null;try{j=await res.json();}catch(e){}
+  if(!res.ok){const code=j&&j.error&&(j.error.code||j.error);throw new Error(code===2010||code===2009||code===2004?'NOROUTE:'+(code):'HTTP'+res.status);}
+  return j;
+}
+function errText(e){
+  const m=String(e&&e.message||e);
+  if(m==='KEY_MISSING')return 'Manca la chiave di OpenRouteService. L\'amministratore la inserisce in Admin → Tariffe Taxi. Intanto puoi usare il calcolo con chilometri e minuti manuali.';
+  if(m==='KEY_INVALID')return 'La chiave di OpenRouteService non è valida o è stata disattivata. Controllala in Admin → Tariffe Taxi.';
+  if(m==='QUOTA')return 'Limite giornaliero gratuito di OpenRouteService raggiunto. Riprova domani oppure usa i chilometri manuali.';
+  if(m==='TIMEOUT')return 'Il servizio di percorsi non ha risposto in tempo. Riprova.';
+  if(m==='NETWORK')return 'Connessione assente o servizio non raggiungibile. Riprova, oppure usa i chilometri manuali.';
+  if(m.startsWith('NOROUTE'))return 'Non trovo un percorso tra questi punti. Controlla gli indirizzi scelti.';
+  return 'Errore del servizio di percorsi ('+m+'). Riprova più tardi.';
+}
+async function geocode(text,size){
+  const u='https://api.heigit.org/pelias/v1/search?text='+encodeURIComponent(text)+'&size='+(size||5)+'&boundary.country=IT&focus.point.lon=9.19&focus.point.lat=45.464';
+  const j=await ors(u);
+  return (j.features||[]).map(f=>({label:f.properties.label||f.properties.name,coord:f.geometry.coordinates,props:f.properties}));
+}
+async function directions(coords,pref){
+  const j=await ors('https://api.heigit.org/openrouteservice/v2/directions/driving-car',{method:'POST',body:{coordinates:coords,preference:pref,instructions:true,language:'it',units:'m',radiuses:coords.map(()=>1500)}});
+  const r=j.routes&&j.routes[0];if(!r)throw new Error('NOROUTE');
+  let steps=[];
+  (r.segments||[]).forEach(sg=>(sg.steps||[]).forEach(st=>{if(st.distance>0||st.duration>0)steps.push({d:st.distance,t:st.duration});}));
+  if(!steps.length)steps=[{d:r.summary.distance,t:r.summary.duration}];
+  return {km:r.summary.distance/1000,sec:r.summary.duration,steps};
+}
+
+/* ---- oggetto principale ---- */
+const TAR=window.TAR={
+  cfg:clone(DEF),view:'calc',points:[{text:''},{text:''}],pref:'shortest',useC:false,timers:{},loaded:false,
+  loadCache(){try{const c=JSON.parse(localStorage.getItem(KEY));if(c&&c.data)this.cfg=merge(DEF,c.data);}catch(e){}},
+  async refresh(){
+    if(this.loaded)return;this.loaded=true;
+    if(!window.db||!window.getDoc||!window.doc)return;
+    try{
+      const s=await window.getDoc(window.doc(window.db,'config','tariffe'));
+      if(s.exists()){
+        const d=JSON.parse(s.data().data);
+        this.cfg=merge(DEF,d);
+        try{localStorage.setItem(KEY,JSON.stringify({data:d,ts:Date.now()}));}catch(e){}
+        this.renderStudy();this.renderHead();
+        if($('tar-admin-form')&&!$('admin-panel-tariffe').classList.contains('hidden'))this.renderAdmin();
+      }
+    }catch(e){/* regole non ancora pubblicate o offline: valori salvati o del PDF */}
+  },
+  open(){
+    this.loadCache();
+    if(!$('tar-shell'))this.buildShell();
+    this.renderHead();this.renderStudy();this.setView(this.view);
+    this.refresh();
+  },
+  buildShell(){
+    $('tariffe-root').innerHTML=`<div id="tar-shell" class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg sm:text-2xl font-bold flex items-center"><i class="fa-solid fa-euro-sign text-amber-500 mr-2.5"></i> Tariffe Taxi Milano</h2>
+        <span id="tar-head" class="text-xs font-bold text-slate-500"></span>
+      </div>
+      <div class="flex gap-2">
+        <button id="tar-v-calc" onclick="TAR.setView('calc')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-lg font-bold text-sm"><i class="fa-solid fa-calculator mr-1.5"></i>Calcola corsa</button>
+        <button id="tar-v-study" onclick="TAR.setView('study')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-lg font-bold text-sm"><i class="fa-solid fa-book-open mr-1.5"></i>Tariffe (studio)</button>
+      </div>
+      <div id="tar-view-calc" class="space-y-4"></div>
+      <div id="tar-view-study" class="hidden space-y-4"></div>
+    </div>`;
+    this.buildCalc();
+  },
+  renderHead(){const h=$('tar-head');if(h)h.textContent='Tariffario: '+this.cfg.versione;},
+  setView(v){
+    this.view=v;
+    ['calc','study'].forEach(k=>{
+      const b=$('tar-v-'+k),p=$('tar-view-'+k);if(!b||!p)return;
+      p.classList.toggle('hidden',k!==v);
+      b.className='flex-1 sm:flex-none px-4 py-2.5 rounded-lg font-bold text-sm '+(k===v?'bg-amber-500 text-white shadow':'bg-slate-100 text-slate-700 hover:bg-slate-200');
+    });
+  },
+
+  /* ----- calcolatore ----- */
+  buildCalc(){
+    $('tar-view-calc').innerHTML=`
+      <div class="bg-amber-50 border border-amber-200 text-amber-900 text-xs sm:text-sm p-3 rounded-lg"><i class="fa-solid fa-circle-info mr-1.5"></i>Stima indicativa, non ufficiale: il costo reale lo decide il tassametro (traffico, soste, percorso scelto). Pedaggi autostradali esclusi.</div>
+      <div id="tar-points" class="space-y-2.5"></div>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="TAR.addStop()" id="tar-add" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm"><i class="fa-solid fa-plus mr-1"></i>Aggiungi tappa</button>
+        <button onclick="TAR.swap()" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm"><i class="fa-solid fa-arrows-up-down mr-1"></i>Inverti partenza/arrivo</button>
+        <button onclick="TAR.reset()" class="px-3.5 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm"><i class="fa-solid fa-eraser mr-1"></i>Svuota</button>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+        <label class="text-xs font-bold text-slate-700">Percorso
+          <select id="tar-pref" onchange="TAR.pref=this.value" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm font-normal bg-white text-slate-900">
+            <option value="shortest">Più breve</option><option value="fastest">Più veloce</option></select></label>
+        <label class="text-xs font-bold text-slate-700">Attesa alle tappe (minuti)
+          <input id="tar-wait" type="number" min="0" step="1" value="0" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm font-normal bg-white text-slate-900"></label>
+        <label class="text-xs font-bold text-slate-700 flex items-end gap-2 pb-2.5"><input id="tar-usec" type="checkbox" onchange="TAR.useC=this.checked" class="w-4 h-4"> Mostra anche Tariffa C (uso collettivo)</label>
+      </div>
+      <button id="tar-go" onclick="TAR.calc()" class="w-full sm:w-auto px-6 py-3 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold shadow"><i class="fa-solid fa-route mr-1.5"></i>Calcola percorso e costo</button>
+      <details class="bg-slate-50 border border-slate-200 rounded-lg p-3">
+        <summary class="cursor-pointer text-xs sm:text-sm font-bold text-slate-700">Inserisci chilometri e minuti a mano</summary>
+        <div class="grid grid-cols-2 gap-3 mt-3">
+          <label class="text-xs font-bold text-slate-700">Chilometri<input id="tar-mkm" type="number" min="0" step="0.1" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm font-normal bg-white text-slate-900"></label>
+          <label class="text-xs font-bold text-slate-700">Minuti<input id="tar-mmin" type="number" min="0" step="1" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm font-normal bg-white text-slate-900"></label>
+        </div>
+        <button onclick="TAR.calcManual()" class="mt-3 px-4 py-2.5 rounded-lg bg-slate-800 hover:bg-slate-900 text-white font-bold text-sm">Calcola con questi valori</button>
+      </details>
+      <div id="tar-result" class="space-y-3"></div>`;
+    this.renderPoints();
+  },
+  renderPoints(){
+    const n=this.points.length;
+    $('tar-points').innerHTML=this.points.map((p,i)=>{
+      const lab=i===0?'Partenza':(i===n-1?'Arrivo':'Tappa '+i);
+      const ico=i===0?'fa-circle-dot text-emerald-600':(i===n-1?'fa-location-dot text-red-600':'fa-circle text-amber-500');
+      return `<div class="relative">
+        <label class="block text-xs font-bold text-slate-700 mb-1"><i class="fa-solid ${ico} mr-1"></i>${lab}</label>
+        <div class="flex gap-2">
+          <input id="tar-in-${i}" type="text" value="${esc(p.text||'')}" oninput="TAR.onType(${i},this.value)" autocomplete="off" placeholder="Via, numero e città (es. Via Torino 10, Milano)" class="flex-1 min-w-0 px-3.5 py-2.5 border ${p.coord?'border-emerald-400':'border-slate-300'} rounded-lg text-sm bg-white text-slate-900">
+          ${(i>0&&i<n-1)?`<button onclick="TAR.removeStop(${i})" aria-label="Elimina tappa" class="px-3 rounded-lg bg-red-50 hover:bg-red-100 text-red-600"><i class="fa-solid fa-xmark"></i></button>`:''}
+        </div>
+        <div id="tar-sug-${i}" class="absolute left-0 right-0 z-20 mt-1 bg-white border border-slate-200 rounded-lg shadow-xl hidden max-h-60 overflow-y-auto"></div>
+      </div>`;
+    }).join('');
+    const a=$('tar-add');if(a)a.classList.toggle('hidden',n>=7);
+  },
+  addStop(){this.points.splice(this.points.length-1,0,{text:''});this.renderPoints();},
+  removeStop(i){this.points.splice(i,1);this.renderPoints();},
+  swap(){const p=this.points;[p[0],p[p.length-1]]=[p[p.length-1],p[0]];this.renderPoints();},
+  reset(){this.points=[{text:''},{text:''}];this.renderPoints();$('tar-result').innerHTML='';},
+  onType(i,v){
+    const p=this.points[i];p.text=v;p.coord=null;
+    const inp=$('tar-in-'+i);if(inp){inp.classList.remove('border-emerald-400');inp.classList.add('border-slate-300');}
+    clearTimeout(this.timers[i]);
+    const box=$('tar-sug-'+i);
+    if(v.trim().length<4){if(box)box.classList.add('hidden');return;}
+    this.timers[i]=setTimeout(async()=>{
+      try{
+        const res=await geocode(v.trim(),5);
+        p._sug=res;
+        if(!box)return;
+        box.innerHTML=res.length?res.map((r,k)=>`<button onclick="TAR.choose(${i},${k})" class="w-full text-left px-3.5 py-2.5 text-sm text-slate-800 hover:bg-amber-50 border-b border-slate-100 last:border-0">${esc(r.label)}</button>`).join(''):'<div class="px-3.5 py-2.5 text-sm text-slate-500">Nessun risultato</div>';
+        box.classList.remove('hidden');
+      }catch(e){
+        if(box){box.innerHTML='<div class="px-3.5 py-2.5 text-xs text-red-600">'+esc(errText(e))+'</div>';box.classList.remove('hidden');}
+      }
+    },700);
+  },
+  choose(i,k){
+    const p=this.points[i],r=p._sug&&p._sug[k];if(!r)return;
+    this.points[i]={text:r.label,coord:r.coord,props:r.props};
+    this.renderPoints();
+  },
+  async resolveAll(){
+    for(let i=0;i<this.points.length;i++){
+      const p=this.points[i];
+      if(p.coord)continue;
+      if(!p.text||p.text.trim().length<3)throw new Error('POINT:'+(i===0?'la partenza':(i===this.points.length-1?'l\'arrivo':'la tappa '+i)));
+      const r=await geocode(p.text.trim(),1);
+      if(!r.length)throw new Error('POINT_NF:'+p.text);
+      this.points[i]={text:r[0].label,coord:r[0].coord,props:r[0].props};
+    }
+    this.renderPoints();
+  },
+  setBusy(b,msg){
+    const g=$('tar-go');if(g){g.disabled=b;g.classList.toggle('opacity-60',b);}
+    if(b)$('tar-result').innerHTML=`<div class="text-sm text-slate-600"><i class="fa-solid fa-spinner fa-spin mr-1.5"></i>${msg||'Calcolo in corso...'}</div>`;
+  },
+  async calc(){
+    this.setBusy(true,'Cerco gli indirizzi e il percorso...');
+    try{
+      await this.resolveAll();
+      const coords=this.points.map(p=>p.coord);
+      const r=await directions(coords,this.pref);
+      this.showResult(r,false);
+    }catch(e){
+      const m=String(e.message||e);
+      let t;
+      if(m.startsWith('POINT:'))t='Inserisci '+m.slice(6)+'.';
+      else if(m.startsWith('POINT_NF:'))t='Non trovo «'+m.slice(9)+'». Prova a scrivere via, numero e città.';
+      else t=errText(e);
+      $('tar-result').innerHTML='<div class="bg-red-50 border border-red-200 text-red-700 text-sm p-3 rounded-lg">'+esc(t)+'</div>';
+    }finally{this.setBusy(false);if($('tar-result').innerHTML.includes('fa-spinner'))$('tar-result').innerHTML='';}
+  },
+  calcManual(){
+    const km=parseFloat(String($('tar-mkm').value).replace(',','.')),mi=parseFloat(String($('tar-mmin').value).replace(',','.'));
+    if(!(km>0)||!(mi>=0)){toast('Inserisci chilometri e minuti.');return;}
+    this.showResult({km,sec:mi*60,steps:[{d:km*1000,t:mi*60}]},true);
+  },
+  showResult(r,manual){
+    const c=this.cfg,tf=manual?{basso:1,medio:1,alto:1}:c.traffico;
+    const wait=Math.max(0,parseFloat($('tar-wait').value)||0)*60;
+    const zs=manual?[null,null]:[zoneOf(this.points[0]),zoneOf(this.points[this.points.length-1])];
+    const airportStart=!manual&&AIRPORTS.includes(zs[0]);
+    const mins=f=>Math.round((r.sec*f+wait)/60);
+    const fasce=[['feriale','Feriale','6–21'],['festivo','Festivo','6–21'],['notturno','Notturno','21–6']];
+    const table=(key)=>{
+      const P=c[key];
+      const rows=fasce.map(([f,lab,h])=>{
+        const v=['basso','medio','alto'].map(k=>simulate(P,f,r.steps,tf[k],wait,airportStart));
+        return `<tr class="border-t border-slate-200"><td class="py-2 pr-2 font-bold text-slate-800">${lab}<span class="block text-[10px] font-normal text-slate-500">ore ${h}</span></td>
+          <td class="py-2 text-right text-slate-700">${eur(v[0])}</td><td class="py-2 text-right font-extrabold text-amber-600 text-base">${eur(v[1])}</td><td class="py-2 text-right text-slate-700">${eur(v[2])}</td></tr>`;
+      }).join('');
+      return `<div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+        <h4 class="font-bold text-sm text-slate-900 mb-1">${esc(P.nome)}</h4>
+        <table class="w-full text-xs sm:text-sm"><thead><tr class="text-[11px] text-slate-500"><th class="text-left font-bold"></th><th class="text-right font-bold">Scorrevole</th><th class="text-right font-bold">Indicativo</th><th class="text-right font-bold">Intenso</th></tr></thead><tbody>${rows}</tbody></table>
+        ${airportStart?`<p class="text-[11px] text-slate-500 mt-1.5">Partenza da aeroporto: applicato il minimo di ${eur(P.minAeroporto)}.</p>`:''}
+      </div>`;
+    };
+    let html=`<div class="grid grid-cols-2 gap-3">
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center"><div class="text-[11px] font-bold text-slate-500 uppercase">Distanza</div><div class="text-2xl font-extrabold text-slate-900">${nm((Math.round(r.km*10)/10).toFixed(1))} km</div></div>
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3.5 text-center"><div class="text-[11px] font-bold text-slate-500 uppercase">Tempo stimato</div><div class="text-2xl font-extrabold text-slate-900">${manual?mins(1):mins(tf.basso)+'–'+mins(tf.alto)} min</div></div>
+      </div>`;
+    // tariffa fissa
+    if(!manual&&this.points.length===2&&zs[0]&&zs[1]){
+      const f=c.fisse.find(x=>(x.a===zs[0]&&x.b===zs[1])||(x.a===zs[1]&&x.b===zs[0]));
+      if(f)html+=`<div class="bg-emerald-50 border-2 border-emerald-400 rounded-xl p-3.5"><div class="font-bold text-emerald-900 text-sm"><i class="fa-solid fa-tag mr-1.5"></i>Tariffa fissa: ${eur(f.prezzo)}</div>
+        <div class="text-xs text-emerald-800 mt-1">${esc(f.label)}. Comprende tutto (pedaggi, supplementi) e vale solo senza soste né fermate intermedie; se il cliente cambia percorso si paga a tassametro.</div></div>`;
+    }
+    if(!manual&&this.points.length>2&&zs[0]&&zs[1]&&c.fisse.some(x=>(x.a===zs[0]&&x.b===zs[1])||(x.a===zs[1]&&x.b===zs[0])))
+      html+=`<div class="bg-amber-50 border border-amber-200 text-amber-900 text-xs p-3 rounded-lg">Con le tappe la tariffa fissa non si applica: la corsa si paga a tassametro.</div>`;
+    html+=table('t1');
+    if(this.useC)html+=table('c');
+    html+=`<p class="text-[11px] text-slate-500 leading-relaxed">${manual?'Calcolo con i valori inseriti a mano.':'Percorso '+(this.pref==='shortest'?'più breve':'più veloce')+' calcolato da OpenRouteService con i limiti di velocità delle strade. Scorrevole, indicativo e intenso usano coefficienti di traffico sui tempi ('+nm(tf.basso)+' / '+nm(tf.medio)+' / '+nm(tf.alto)+'), perché il traffico reale non è noto.'} Tariffario ${esc(c.versione)}.</p>`;
+    $('tar-result').innerHTML=html;
+    $('tar-result').scrollIntoView({behavior:'smooth',block:'nearest'});
+  },
+
+  /* ----- studio ----- */
+  renderStudy(){
+    const v=$('tar-view-study');if(!v)return;
+    const c=this.cfg,a=c.t1,b=c.c;
+    const row=(l,x,y)=>`<tr class="border-t border-slate-200"><td class="py-2 pr-2 font-bold text-slate-800 align-top">${l}</td><td class="py-2 pr-2 text-slate-700 align-top">${x}</td><td class="py-2 text-slate-700 align-top">${y}</td></tr>`;
+    const click=(P)=>`${eur(P.scatto)} ogni ${nm(P.base.metersPerClick)} m oppure ${nm(P.base.secondsPerClick)} s di fermata`;
+    const click1=(P)=>`${eur(P.scatto)} ogni ${nm(P.prog1.metersPerClick)} m oppure ${nm(P.prog1.secondsPerClick)} s di fermata`;
+    v.innerHTML=`
+      <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm overflow-x-auto">
+        <h3 class="font-bold text-slate-900 mb-2">Tariffa progressiva multipla</h3>
+        <table class="w-full text-xs sm:text-sm min-w-[480px]"><thead><tr class="text-[11px] text-slate-500"><th class="text-left"></th><th class="text-left">Tariffa 1 – convenzionale</th><th class="text-left">Tariffa C – collettivo</th></tr></thead><tbody>
+          ${row('Costo iniziale feriale <span class="font-normal text-slate-500">(6–21)</span>',eur(a.iniziale.feriale),eur(b.iniziale.feriale))}
+          ${row('Costo iniziale festivo <span class="font-normal text-slate-500">(6–21)</span>',eur(a.iniziale.festivo),eur(b.iniziale.festivo))}
+          ${row('Costo iniziale notturno <span class="font-normal text-slate-500">(21–6)</span>',eur(a.iniziale.notturno),eur(b.iniziale.notturno))}
+          ${row('Parametri base',`${eur(a.base.kmCost)} al km<br>${eur(a.base.hourCost)} all\'ora<br><span class="text-slate-500">${click(a)}</span>`,`${eur(b.base.kmCost)} al km<br>${eur(b.base.hourCost)} all\'ora<br><span class="text-slate-500">${click(b)}</span>`)}
+          ${row('1ª progressione',`Da ${eur(a.prog1.threshold)} sul tassametro<br>${eur(a.prog1.kmCost)} al km<br>${eur(a.prog1.hourCost)} all\'ora<br><span class="text-slate-500">${click1(a)}</span>`,`Da ${eur(b.prog1.threshold)} sul tassametro<br>${eur(b.prog1.kmCost)} al km<br>${eur(b.prog1.hourCost)} all\'ora<br><span class="text-slate-500">${click1(b)}</span>`)}
+          ${row('2ª progressione',`Oltre ${a.prog2.speedKmh} km/h per più di ${a.prog2.seconds} s: ${eur(a.prog2.kmCost)} al km<br><span class="text-slate-500">scatto ogni ${nm(a.prog2.metersPerClick)} m</span>`,`Oltre ${b.prog2.speedKmh} km/h per più di ${b.prog2.seconds} s: ${eur(b.prog2.kmCost)} al km<br><span class="text-slate-500">scatto ogni ${nm(b.prog2.metersPerClick)} m</span>`)}
+          ${row('Minimo corse in partenza da Malpensa, Linate, Orio al Serio',eur(a.minAeroporto),eur(b.minAeroporto))}
+        </tbody></table>
+        <p class="text-[11px] text-slate-500 mt-2">La 2ª progressione si annulla quando la velocità scende sotto il limite. La tariffa C si attiva su richiesta all\'inizio della corsa, per almeno tre persone con lo stesso punto di partenza.</p>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+        <h3 class="font-bold text-slate-900 mb-2">Tariffe fisse <span class="text-xs font-normal text-slate-500">(nessun supplemento)</span></h3>
+        <ul class="divide-y divide-slate-200">${c.fisse.map(f=>`<li class="py-2 flex items-center justify-between gap-3 text-xs sm:text-sm"><span class="text-slate-800">${esc(f.label)} <span class="text-slate-500">o viceversa</span></span><span class="font-extrabold text-red-600 text-base whitespace-nowrap">${eur(f.prezzo)}</span></li>`).join('')}</ul>
+        <ul class="list-disc pl-5 mt-3 space-y-1 text-xs text-slate-600">
+          <li>Valgono sui percorsi indicati, senza soste né fermate intermedie, e comprendono tutti i costi: tempo di presa in carico, pedaggio autostradale, supplemento notturno o festivo.</li>
+          <li>Il tassista sceglie il percorso idoneo. Se il cliente chiede una variazione di percorso, il tassista può esigere il pagamento a tassametro.</li>
+          <li>In caso di prenotazione e chiamata l\'attesa massima senza costi aggiuntivi è di 5 minuti. Oltre, il tassista può aggiungere il tassametro dalla partenza dal parcheggio fino alla presa in carico, meno il costo fisso di ${eur(a.iniziale.feriale)}.</li>
+        </ul>
+      </div>
+      <div class="bg-white border border-slate-200 rounded-xl p-3.5 shadow-sm">
+        <h3 class="font-bold text-slate-900 mb-2">Avviso agli utenti</h3>
+        <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm text-slate-700">
+          <li>L\'utente paga esclusivamente l\'importo del tassametro, esclusi i pedaggi autostradali.</li>
+          <li>Il trasporto dei cani guida per i non vedenti è obbligatorio.</li>
+          <li>L\'utente può chiedere una sosta di attesa fino a 1 ora: oltre all\'importo del tassametro deve anticipare ${eur(c.deposito)} come deposito, pari alla tariffa di 1 ora di fermata.</li>
+          <li>In caso di contestazione farsi rilasciare una ricevuta con numero del taxi, data e orario, percorso e somma pagata, poi rivolgersi all\'Ufficio Sharing e Autopubbliche del Comune di Milano (Via Sile 8).</li>
+        </ul>
+      </div>`;
+  },
+
+  /* ----- admin ----- */
+  FIELDS(){
+    const f=[],P=(k,n)=>{
+      f.push({sec:n});
+      f.push({p:k+'.scatto',l:'Importo di ogni scatto (€)',s:0.01});
+      ['feriale','festivo','notturno'].forEach(x=>f.push({p:k+'.iniziale.'+x,l:'Costo iniziale '+x+' (€)',s:0.01}));
+      f.push({p:k+'.base.kmCost',l:'Base: costo al km (€)',s:0.01},{p:k+'.base.hourCost',l:'Base: costo orario (€)',s:0.01},{p:k+'.base.metersPerClick',l:'Base: metri per scatto',s:0.01,info:1},{p:k+'.base.secondsPerClick',l:'Base: secondi per scatto',s:0.01,info:1});
+      f.push({p:k+'.prog1.threshold',l:'1ª progr.: scatta a (€ sul tassametro)',s:0.01},{p:k+'.prog1.kmCost',l:'1ª progr.: costo al km (€)',s:0.01},{p:k+'.prog1.hourCost',l:'1ª progr.: costo orario (€)',s:0.01},{p:k+'.prog1.metersPerClick',l:'1ª progr.: metri per scatto',s:0.01,info:1},{p:k+'.prog1.secondsPerClick',l:'1ª progr.: secondi per scatto',s:0.01,info:1});
+      f.push({p:k+'.prog2.kmCost',l:'2ª progr.: costo al km (€)',s:0.01},{p:k+'.prog2.speedKmh',l:'2ª progr.: velocità oltre (km/h)',s:1},{p:k+'.prog2.seconds',l:'2ª progr.: per più di (secondi)',s:1},{p:k+'.prog2.metersPerClick',l:'2ª progr.: metri per scatto',s:0.01,info:1});
+      f.push({p:k+'.minAeroporto',l:'Minimo da Malpensa, Linate, Orio (€)',s:0.01});
+    };
+    f.push({sec:'Generali'});
+    f.push({p:'versione',l:'Data del tariffario (testo)',txt:1},{p:'deposito',l:'Deposito per sosta di attesa di 1 ora (€)',s:0.01});
+    P('t1','Tariffa 1 – uso convenzionale');
+    P('c','Tariffa C – uso collettivo');
+    f.push({sec:'Tariffe fisse'});
+    this.cfg.fisse.forEach((x,i)=>f.push({p:'fisse.'+i+'.prezzo',l:x.label,s:1}));
+    f.push({sec:'Stima del traffico (moltiplicatore dei tempi del percorso)'});
+    f.push({p:'traffico.basso',l:'Scorrevole',s:0.05},{p:'traffico.medio',l:'Indicativo',s:0.05},{p:'traffico.alto',l:'Intenso',s:0.05});
+    f.push({sec:'OpenRouteService (calcolo percorso)'});
+    f.push({p:'orsKey',l:'Chiave API (gratuita, da openrouteservice.org)',txt:1});
+    return f;
+  },
+  getp(o,p){return p.split('.').reduce((a,k)=>a==null?a:a[k],o);},
+  setp(o,p,v){const ks=p.split('.');const last=ks.pop();const t=ks.reduce((a,k)=>a[k],o);t[last]=v;},
+  renderAdmin(){
+    const box=$('tar-admin-form');if(!box)return;
+    box.innerHTML=this.FIELDS().map(f=>{
+      if(f.sec)return `<div class="col-span-full pt-3 mt-1 border-t border-slate-200 text-xs font-bold uppercase tracking-wider text-slate-500">${esc(f.sec)}</div>`;
+      const val=this.getp(this.cfg,f.p);
+      return `<label class="block text-xs font-bold text-slate-700">${esc(f.l)}${f.info?' <span class="font-normal text-slate-400">(solo informativo)</span>':''}
+        <input data-p="${f.p}" ${f.txt?'type="text"':'type="number" inputmode="decimal" step="'+f.s+'" min="0"'} value="${esc(val)}" class="mt-1 w-full px-3 py-2.5 border border-slate-300 rounded-lg text-sm font-normal bg-white text-slate-900"></label>`;
+    }).join('');
+    const st=$('tar-admin-status');if(st)st.textContent='';
+  },
+  readAdmin(){
+    const n=clone(this.cfg);
+    for(const el of document.querySelectorAll('#tar-admin-form [data-p]')){
+      const p=el.dataset.p;
+      if(el.type==='text'){this.setp(n,p,el.value.trim());continue;}
+      const v=parseFloat(String(el.value).replace(',','.'));
+      if(!isFinite(v)||v<0)throw new Error('Valore non valido: '+(el.closest('label').firstChild.textContent||p).trim());
+      this.setp(n,p,v);
+    }
+    ['t1','c'].forEach(k=>{if(!(n[k].scatto>0))throw new Error('L\'importo dello scatto deve essere maggiore di zero.');});
+    if(!(n.traffico.basso>0&&n.traffico.medio>0&&n.traffico.alto>0))throw new Error('I coefficienti di traffico devono essere maggiori di zero.');
+    return n;
+  },
+  async save(){
+    const st=$('tar-admin-status');
+    let n;
+    try{n=this.readAdmin();}catch(e){st.textContent=e.message;st.className='text-xs font-bold text-red-600';return;}
+    st.className='text-xs font-bold text-slate-600';st.textContent='Salvataggio...';
+    this.cfg=merge(DEF,n);
+    try{localStorage.setItem(KEY,JSON.stringify({data:n,ts:Date.now()}));}catch(e){}
+    try{
+      if(!window.auth||!window.auth.currentUser)throw new Error('AUTH');
+      await window.setDoc(window.doc(window.db,'config','tariffe'),{data:JSON.stringify(n),aggiornato:Date.now()});
+      st.className='text-xs font-bold text-emerald-700';st.textContent='Tariffe salvate: gli utenti le ricevono alla prossima apertura dell\'app.';
+    }catch(e){
+      const m=String(e&&(e.code||e.message)||e);
+      st.className='text-xs font-bold text-red-600';
+      st.textContent=m==='AUTH'?'Salvate solo su questo dispositivo: esci e rientra con l\'accesso admin (email e password) per salvarle per tutti.'
+        :m.includes('permission')?'Salvate solo su questo dispositivo: Firebase ha rifiutato la scrittura. Serve la regola per il documento "config" nelle regole di Firestore.'
+        :'Salvate solo su questo dispositivo: Firestore non risponde ('+m+').';
+    }
+    this.renderStudy();this.renderHead();
+  },
+  resetDefaults(){
+    if(!confirm('Ripristinare i valori del tariffario di luglio 2024? Non sarà salvato finché non premi Salva.'))return;
+    const key=this.cfg.orsKey;this.cfg=clone(DEF);this.cfg.orsKey=key;this.renderAdmin();
+  }
+};
+TAR.loadCache();
+window.TAR=TAR;
+window.tarSimulate=simulate;
+TAR.geoMilan=async function(text){
+  const u='https://api.heigit.org/pelias/v1/search?text='+encodeURIComponent(text)+'&size=1&boundary.country=IT&boundary.circle.lon=9.19&boundary.circle.lat=45.464&boundary.circle.radius=30&focus.point.lon=9.19&focus.point.lat=45.464';
+  const j=await ors(u);const f=(j.features||[])[0];return f?f.geometry.coordinates:null;
+};
+})();
+</script>
+<script>
+/* ===== POSTEGGI TAXI: elenco con navigazione Google Maps / Waze e gestione admin ===== */
+(function(){
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const toast=m=>{if(window.showToast)window.showToast(m);};
+const KEY='milan_posteggi',PREF='milan_nav_app';
+const DEFAULTS=[["Abbiategrasso","Via Palanti Giuseppe, 4"],["Accursio","Piazzale Accursio Francesco, 5"],["Achille","Via Achille, 1"],["Adige","Via Adige, 3"],["Amendola","Piazza Amendola Giovanni, 1"],["Arcimboldi","Viale Dell'Innovazione (zona Bicocca)"],["Ascoli/Juvara","Via Juvara Filippo, 3"],["Augusto","Largo Augusto, 10"],["Baracca","Piazzale Baracca Francesco, 1"],["Bausan","Piazza Bausan Giovanni, 1"],["Bellini/Frattini","Via Bellini Gentile, 1"],["Beltrami/Cairoli","Via Beltrami Luca, 1"],["Berna/Saint Bon","Via Berna, 3"],["Bignami","Via Bignami Emilio, 1"],["Bonomelli","Piazza Bonomelli Geremia, 4"],["Bottini","Piazza Bottini Enrico, 1"],["Brin","Via Brin Benedetto, 12"],["Briosi","Via Briosi Giovanni, 8"],["Buenos Aires 77","Corso Buenos Aires, 77"],["Buenos Aires/Lima","Corso Buenos Aires, 1"],["Buenos Aires/Oberdan","Corso Buenos Aires, 1"],["Cadorna","Piazzale Cadorna Luigi, 1"],["Cagliero/Stefini","Via Cagliero Giovanni, 20"],["Caldera","Via Caldera, 21"],["Carlo Magno","Piazzale Carlo Magno, 1"],["Carrobbio","Carrobbio, 1"],["Cassiodoro","Viale Cassiodoro, 1"],["Cavour","Piazza Cavour, 1"],["Cimitero Israelitico","Via Jona Emanuele, 1"],["Cimitero Lambrate","Viale Turchia, 1"],["Cimitero Maggiore","Piazzale Cimitero Maggiore, 17"],["Cimitero Maggiore (Ovest)","Piazzale Cimitero Maggiore, 1"],["Cinque Giornate","Piazza Cinque Giornate, 1"],["Commenda","Via Della Commenda, 8"],["Conca del Naviglio","Piazza Resistenza Partigiana"],["Cordusio","Via Cordusio, 2"],["Cuoco","Piazzale Cuoco Vincenzo, 8"],["Dateo","Piazzale Dateo, 1"],["De Angeli","Piazza De Angeli Ernesto, 1"],["Del Ghisallo","Viale Del Ghisallo, 20"],["Diocleziano","Piazza Diocleziano, 1"],["Domodossola","Largo Domodossola, 1"],["Don Sturzo","Viale Sturzo Luigi, 45"],["Duca d'Aosta","Piazza Duca D'Aosta, 1"],["Duca d'Aosta (Est)","Piazza Duca D'Aosta, 3"],["Duca d'Aosta (Ovest)","Piazza Duca D'Aosta, 2"],["Duomo","Piazza Del Duomo, 21"],["Emilia","Piazza Emilia, 1"],["Famagosta","Viale Famagosta, 1"],["Farini/Stelvio","Via Farini Carlo, 2"],["Ferrari","Piazza Ferrari Andrea, 1"],["F. Gioia/Eginardo","Via Gioia Flavio, 1"],["Firenze","Piazza Firenze, 12"],["Fontana","Piazza Fontana, 1"],["Forze Armate","Via Delle Forze Armate, 364"],["Fulvio Testi/Pianelli","Viale Testi Fulvio, 42"],["Gattamelata","Via Gattamelata, 1"],["Giulietti G./Padova","Via Giulietti Giuseppe Maria, 1"],["Giulio Cesare","Piazzale Giulio Cesare, 1"],["Gonzaga","Via Gonzaga Maurizio, 1"],["Gulli/Siena","Via Gulli Tommaso, 1"],["Istria","Piazzale Istria, 1"],["Italia/S. Eufemia","Corso Italia, 1"],["IV Novembre","Piazza Quattro Novembre, 1"],["Kolbe","Via Kolbe Padre Massimiliano, 1"],["Lagosta","Piazzale Lagosta, 9"],["Lega Lombarda","Piazza Lega Lombarda, 1"],["Leopardi","Via Leopardi Giacomo, 8"],["Lodi","Corso Lodi"],["Londonio/Moscati","Via Londonio Francesco, 1"],["Lorenteggio","Via Lorenteggio, 274"],["Loreto/A. Costa","Piazzale Loreto, 5"],["Lotto","Piazzale Lotto Lorenzo, 1"],["Lucania","Viale Lucania, 3"],["Luigi di Savoia","Piazza Luigi Di Savoia, 1"],["Manara","Via Manara Luciano, 1"],["Manzoni","Via Pisoni Gastone, 1"],["Maria Drago/Boccioni","Via Drago Maria, 1"],["Masolino da Panicale","Via Masolino Da Panicale, 1"],["Mecenate/Ovidio","Via Mecenate, 3"],["Medaglie d'Oro","Piazzale Medaglie D'Oro, 2"],["Mercato","Via Mercato, 1"],["Miani","Piazza Miani Guglielmo, 1"],["Monte Falterona","Piazza Monte Falterona, 3"],["Monte Nero","Viale Monte Nero, 1"],["Monza/S. Elambro","Viale Monza, 4"],["Morgantini","Via Morgantini Mario, 14"],["Napoli","Piazza Napoli, 1"],["Ospedale Niguarda","Piazza Dell'Ospedale Maggiore, 1"],["Padova/Gambini","Via Padova, 2"],["Pecorari","Via Pecorari Francesco, 1"],["Piemonte","Piazza Piemonte, 1"],["Pirelli","Via Pirelli Giovanni Battista, 39"],["Pisa","Viale Pisa, 3"],["Pompeo Castelli","Piazza Castelli Pompeo, 1"],["Ponte Seveso/Lunigiana","Via Ponte Seveso, 17"],["Porta Genova","Piazzale Stazione Genova, 1"],["Porta Lodovica","Piazzale Di Porta Lodovica, 1"],["Porta Romana","Corso Di Porta Romana, 90"],["Porta Vittoria","Corso Di Porta Vittoria, 1"],["Principessa Clotilde","Piazzale Principessa Clotilde, 2"],["Quinto Alpini","Largo Quinto Alpini, 1"],["Repubblica/Parini","Via Parini Giuseppe, 1"],["Repubblica/Pisani","Piazza Della Repubblica, 1"],["Ripamonti","Via Ripamonti Giuseppe, 94"],["Romagna","Viale Romagna, 76"],["S. Maria Segreta","Via Santa Maria Segreta, 3"],["San Babila","Piazza San Babila"],["San Gregorio","Via San Gregorio, 35"],["San Raffaele","Via San Raffaele, 1"],["Scarampo","Viale Scarampo Lodovico, 1"],["Sempione/San Giorgio","Piazza Sempione, 1"],["Senigallia","Via Senigallia, 6"],["Solari","Via Solari Andrea, 2"],["Spadari","Via Spadari, 2"],["S. Pietro all'Orto","Via San Pietro All'Orto, 24"],["Stazione Bovisa","Via Alfieri Vittorio, 1"],["Stazione Garibaldi","Piazza Freud Sigmund, 1"],["Teodosio","Via Teodosio, 89"],["Tirana","Piazza Tirana, 32"],["Torricelli","Via Torricelli Evangelista, 1"],["Treves","Largo Claudio Treves, 1"],["Tricolore","Piazza Del Tricolore, 1"],["Udine","Piazzale Udine, 1"],["Ugo Bassi","Via Bassi Ugo, 8"],["Ugo Betti","Via Betti Ugo, 1"],["Val di Sole","Via Val Di Sole, 1"],["Venezian","Via Venezian Giacomo, 1"],["Verri","Via Verri Pietro, 1"],["Virgilio","Piazza Virgilio, 1"],["XXIV Maggio","Piazza 24 Maggio, 1"],["XXV Aprile","Piazza Venticinque Aprile, 1"]];
+const defList=()=>DEFAULTS.map((x,i)=>({id:'p'+i,nome:x[0],ind:x[1]}));
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+const hav=(a,b)=>{const R=6371,t=x=>x*Math.PI/180,dl=t(b[0]-a[0]),dn=t(b[1]-a[1]);const h=Math.sin(dl/2)**2+Math.cos(t(a[0]))*Math.cos(t(b[0]))*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h));};
+const hasXY=p=>isFinite(parseFloat(p.lat))&&isFinite(parseFloat(p.lon))&&p.lat!==''&&p.lon!=='';
+const lsGet=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v;}catch(e){return d;}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}};
+const query=p=>(String(p.ind||p.nome).replace(/\([^)]*\)/g,'').trim())+', Milano';
+function navUrl(p,app){
+  if(hasXY(p)){
+    const ll=parseFloat(p.lat)+','+parseFloat(p.lon);
+    return app==='waze'?'https://waze.com/ul?ll='+encodeURIComponent(ll)+'&navigate=yes':'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(ll)+'&travelmode=driving';
+  }
+  const q=encodeURIComponent(query(p));
+  return app==='waze'?'https://waze.com/ul?q='+q+'&navigate=yes':'https://www.google.com/maps/dir/?api=1&destination='+q+'&travelmode=driving';
+}
+const POS=window.POS={
+  list:defList(),filter:'',me:null,loaded:false,edit:null,
+  loadCache(){const c=lsGet(KEY,null);if(c&&Array.isArray(c.list)&&c.list.length)this.list=c.list;},
+  async refresh(){
+    if(this.loaded)return;this.loaded=true;
+    if(!window.db||!window.getDoc||!window.doc)return;
+    try{
+      const s=await window.getDoc(window.doc(window.db,'config','posteggi'));
+      if(s.exists()){
+        const l=JSON.parse(s.data().data);
+        if(Array.isArray(l)&&l.length){this.list=l;lsSet(KEY,{list:l,ts:Date.now()});this.render();}
+      }
+    }catch(e){}
+  },
+  open(){
+    this.loadCache();
+    if(!$('pos-shell'))this.build();
+    this.render();this.refresh();
+  },
+  app(){return lsGet(PREF,'google');},
+  setApp(a){lsSet(PREF,a);this.render();},
+  build(){
+    $('posteggi-root').innerHTML=`<div id="pos-shell" class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
+      <h2 class="text-lg sm:text-2xl font-bold flex items-center"><i class="fa-solid fa-square-parking text-amber-500 mr-2.5"></i> Posteggi Taxi</h2>
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <input id="pos-search" type="text" oninput="POS.filter=this.value;POS.render()" placeholder="Cerca posteggio o via..." class="flex-1 px-4 py-2.5 rounded-lg border border-slate-300 text-sm bg-white text-slate-900">
+        <button onclick="POS.locate()" class="px-4 py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-sm"><i class="fa-solid fa-location-crosshairs mr-1.5"></i>Vicino a me</button>
+      </div>
+      <div class="flex flex-wrap items-center gap-2 text-xs font-bold text-slate-600">
+        <span>Naviga con:</span>
+        <button id="pos-app-google" onclick="POS.setApp('google')" class="px-3 py-1.5 rounded-lg">Google Maps</button>
+        <button id="pos-app-waze" onclick="POS.setApp('waze')" class="px-3 py-1.5 rounded-lg">Waze</button>
+        <span id="pos-count" class="ml-auto font-normal text-slate-500"></span>
+      </div>
+      <div id="pos-note" class="text-xs text-slate-500"></div>
+      <div id="pos-list" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[68vh] overflow-y-auto p-1"></div>
+    </div>`;
+  },
+  locate(){
+    if(!navigator.geolocation){toast('Posizione non disponibile su questo dispositivo.');return;}
+    toast('Cerco la tua posizione...');
+    navigator.geolocation.getCurrentPosition(pos=>{this.me=[pos.coords.latitude,pos.coords.longitude];this.render();},
+      err=>toast(err&&err.code===1?'Permesso di posizione negato.':'Non riesco a trovare la tua posizione.'),{enableHighAccuracy:true,timeout:12000,maximumAge:30000});
+  },
+  render(){
+    const box=$('pos-list');if(!box)return;
+    const app=this.app();
+    ['google','waze'].forEach(a=>{const b=$('pos-app-'+a);if(b)b.className='px-3 py-1.5 rounded-lg '+(a===app?'bg-amber-500 text-white shadow':'bg-slate-100 text-slate-700 hover:bg-slate-200');});
+    const f=norm(this.filter);
+    let arr=this.list.filter(p=>!f||norm(p.nome).includes(f)||norm(p.ind).includes(f));
+    const withXY=this.list.filter(hasXY).length;
+    if(this.me){
+      arr=arr.map(p=>Object.assign({},p,{_d:hasXY(p)?hav(this.me,[parseFloat(p.lat),parseFloat(p.lon)]):null}));
+      arr.sort((a,b)=>(a._d==null)-(b._d==null)||(a._d-b._d)||a.nome.localeCompare(b.nome,'it'));
+    }else arr.sort((a,b)=>a.nome.localeCompare(b.nome,'it',{sensitivity:'base'}));
+    $('pos-count').textContent=arr.length+' posteggi';
+    $('pos-note').textContent=this.me?(withXY<this.list.length?'Distanza mostrata solo per i posteggi con coordinate ('+withXY+' su '+this.list.length+').':''):'';
+    const other=app==='google'?'waze':'google';
+    const lab={google:'Google Maps',waze:'Waze'};
+    const ico={google:'fa-map-location-dot',waze:'fa-diamond-turn-right'};
+    box.innerHTML=arr.length?arr.map(p=>`<div class="border border-slate-200 rounded-xl p-3 bg-white shadow-sm flex flex-col gap-2">
+        <div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-bold text-slate-900 text-sm sm:text-base break-words">${esc(p.nome)}</div><div class="text-xs text-slate-500 break-words">${esc(p.ind)}</div></div>
+        ${p._d!=null?`<span class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-full px-2 py-0.5 whitespace-nowrap">${p._d<1?Math.round(p._d*1000)+' m':p._d.toFixed(1).replace('.',',')+' km'}</span>`:''}</div>
+        <div class="flex gap-2">
+          <a href="${esc(navUrl(p,app))}" target="_blank" rel="noopener" class="flex-1 text-center px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm"><i class="fa-solid ${ico[app]} mr-1.5"></i>${lab[app]}</a>
+          <a href="${esc(navUrl(p,other))}" target="_blank" rel="noopener" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm">${lab[other]}</a>
+        </div></div>`).join(''):'<div class="text-sm text-slate-500 p-3">Nessun posteggio trovato.</div>';
+  },
+
+  /* ----- admin ----- */
+  adminOpen(){
+    this.loadCache();this.edit=JSON.parse(JSON.stringify(this.list));
+    this.loaded=false;
+    this.refresh().then(()=>{if($('admin-panel-posteggi')&&!$('admin-panel-posteggi').classList.contains('hidden')){this.edit=JSON.parse(JSON.stringify(this.list));this.renderAdmin();}});
+    this.renderAdmin();
+  },
+  renderAdmin(){
+    const box=$('pos-admin-list');if(!box)return;
+    const f=norm(($('pos-admin-filter')||{}).value);
+    const rows=this.edit.filter(p=>!f||norm(p.nome).includes(f)||norm(p.ind).includes(f));
+    $('pos-admin-count').textContent=this.edit.length+' posteggi, '+this.edit.filter(hasXY).length+' con coordinate';
+    box.innerHTML=rows.map(p=>`<div class="bg-white border border-slate-200 rounded-lg p-2.5 grid grid-cols-2 sm:grid-cols-12 gap-2 items-end">
+      <label class="col-span-2 sm:col-span-3 text-[11px] font-bold text-slate-600">Nome<input value="${esc(p.nome)}" oninput="POS.ed('${p.id}','nome',this.value)" class="mt-0.5 w-full px-2.5 py-2 border border-slate-300 rounded-lg text-sm font-normal bg-white text-slate-900"></label>
+      <label class="col-span-2 sm:col-span-4 text-[11px] font-bold text-slate-600">Indirizzo<input value="${esc(p.ind)}" oninput="POS.ed('${p.id}','ind',this.value)" class="mt-0.5 w-full px-2.5 py-2 border border-slate-300 rounded-lg text-sm font-normal bg-white text-slate-900"></label>
+      <label class="sm:col-span-2 text-[11px] font-bold text-slate-600">Lat<input value="${esc(p.lat||'')}" inputmode="decimal" oninput="POS.ed('${p.id}','lat',this.value)" class="mt-0.5 w-full px-2.5 py-2 border border-slate-300 rounded-lg text-sm font-normal bg-white text-slate-900"></label>
+      <label class="sm:col-span-2 text-[11px] font-bold text-slate-600">Lon<input value="${esc(p.lon||'')}" inputmode="decimal" oninput="POS.ed('${p.id}','lon',this.value)" class="mt-0.5 w-full px-2.5 py-2 border border-slate-300 rounded-lg text-sm font-normal bg-white text-slate-900"></label>
+      <button onclick="POS.del('${p.id}')" aria-label="Elimina" class="sm:col-span-1 px-3 py-2 rounded-lg bg-red-50 hover:bg-red-100 text-red-600"><i class="fa-solid fa-trash"></i></button></div>`).join('')||'<div class="text-sm text-slate-500">Nessun risultato.</div>';
+  },
+  ed(id,k,v){const p=this.edit.find(x=>x.id===id);if(p)p[k]=v.trim?v.trim():v;},
+  add(){this.edit.unshift({id:'p'+Date.now(),nome:'',ind:''});const f=$('pos-admin-filter');if(f)f.value='';this.renderAdmin();},
+  del(id){const p=this.edit.find(x=>x.id===id);if(!p)return;if(!confirm('Eliminare il posteggio "'+(p.nome||p.ind)+'"? Il cambiamento si salva con il pulsante Salva.'))return;this.edit=this.edit.filter(x=>x.id!==id);this.renderAdmin();},
+  restore(){if(!confirm('Ripristinare l\'elenco originale di 132 posteggi? Le modifiche non salvate vanno perse e non si salva finché non premi Salva.'))return;this.edit=defList();this.renderAdmin();},
+  async geocodeMissing(){
+    const st=$('pos-admin-status');
+    if(!window.TAR||!TAR.geoMilan){st.textContent='Servizio non disponibile.';return;}
+    const todo=this.edit.filter(p=>!hasXY(p)&&(p.ind||p.nome));
+    if(!todo.length){st.className='text-xs font-bold text-slate-600';st.textContent='Tutti i posteggi hanno già le coordinate.';return;}
+    if(!confirm('Cercare le coordinate di '+todo.length+' posteggi con OpenRouteService? Usa circa '+todo.length+' delle 1.000 ricerche gratuite giornaliere e richiede alcuni minuti. Controlla poi i risultati.'))return;
+    this.stop=false;let ok=0,fail=0;
+    for(let i=0;i<todo.length;i++){
+      if(this.stop)break;
+      st.className='text-xs font-bold text-slate-600';st.textContent='Coordinate: '+(i+1)+' di '+todo.length+'...';
+      try{const r=await TAR.geoMilan(query(todo[i]));if(r){todo[i].lat=r[1].toFixed(6);todo[i].lon=r[0].toFixed(6);ok++;}else fail++;}
+      catch(e){const m=String(e.message||e);if(m==='KEY_MISSING'||m==='KEY_INVALID'||m==='QUOTA'){st.className='text-xs font-bold text-red-600';st.textContent=m==='QUOTA'?'Limite giornaliero raggiunto: riprova domani.':'Chiave OpenRouteService mancante o non valida (Admin → Tariffe Taxi).';this.renderAdmin();return;}fail++;}
+      await new Promise(r=>setTimeout(r,800));
+    }
+    this.renderAdmin();
+    st.className='text-xs font-bold text-emerald-700';st.textContent='Trovate '+ok+' coordinate'+(fail?', '+fail+' non trovate':'')+'. Controlla e premi Salva.';
+  },
+  async save(){
+    const st=$('pos-admin-status');
+    const list=this.edit.filter(p=>(p.nome||'').trim()||(p.ind||'').trim()).map(p=>{
+      const o={id:p.id,nome:(p.nome||'').trim()||(p.ind||'').trim(),ind:(p.ind||'').trim()||(p.nome||'').trim()};
+      if(hasXY(p)){o.lat=String(p.lat).replace(',','.');o.lon=String(p.lon).replace(',','.');}
+      return o;
+    });
+    if(!list.length){st.className='text-xs font-bold text-red-600';st.textContent='L\'elenco è vuoto.';return;}
+    this.list=list;lsSet(KEY,{list,ts:Date.now()});this.edit=JSON.parse(JSON.stringify(list));
+    st.className='text-xs font-bold text-slate-600';st.textContent='Salvataggio...';
+    try{
+      if(!window.auth||!window.auth.currentUser)throw new Error('AUTH');
+      await window.setDoc(window.doc(window.db,'config','posteggi'),{data:JSON.stringify(list),aggiornato:Date.now()});
+      st.className='text-xs font-bold text-emerald-700';st.textContent='Salvato: gli utenti ricevono l\'elenco alla prossima apertura dell\'app.';
+    }catch(e){
+      const m=String(e&&(e.code||e.message)||e);
+      st.className='text-xs font-bold text-red-600';
+      st.textContent=m==='AUTH'?'Salvato solo su questo dispositivo: esci e rientra con l\'accesso admin per salvarlo per tutti.':m.includes('permission')?'Salvato solo su questo dispositivo: Firebase ha rifiutato la scrittura (serve la regola per "config").':'Salvato solo su questo dispositivo: Firestore non risponde ('+m+').';
+    }
+    this.renderAdmin();this.render();
+  }
+};
+POS.loadCache();
+})();
+</script>
+<script>
+/* ===== Tasto INDIETRO di Android: chiude un livello alla volta; dalla Home serve un secondo tocco per uscire ===== */
+(function(){
+  const $=id=>document.getElementById(id);
+  const shown=id=>{const e=$(id);return !!e&&!e.classList.contains('hidden');};
+  let armed=false,exiting=false,lastBack=0,tabStack=['home'],navBack=false;
+
+  // pila delle schede visitate
+  const _sw=window.switchTab;
+  window.switchTab=function(t){
+    _sw.apply(this,arguments);
+    if(navBack)return;
+    if(t==='home')tabStack=['home'];
+    else if(tabStack[tabStack.length-1]!==t){tabStack.push(t);if(tabStack.length>30)tabStack.shift();}
+  };
+
+  const TABS=['home','quiz','enciclopedia','percorsi','cerchie','statali','regolamenti','punti-interesse','esercizio','tariffe','posteggi','admin'];
+  const activeTab=()=>TABS.find(t=>shown('tab-'+t))||null;
+
+  // 1) finestre e pannelli aperti, dal più in alto
+  function closeTopLayer(){
+    if(shown('admin-login-modal')){closeAdminLogin();return true;}
+    if(shown('segnalazione-modal')){closeSegnalazioneModal();return true;}
+    if(shown('note-legali-modal')){closeNoteLegaliModal();return true;}
+    if(shown('gs-modal')){closeGlobalSearch();return true;}
+    if(shown('pzq-modal')){closePzQuiz();return true;}
+    if($('mem-ov')){closeMem();return true;}
+    const mp=$('more-panel');if(mp){mp.remove();return true;}
+    if(shown('header-info-menu')){closeInfoMenu();return true;}
+    if(shown('percorso-detail-view')){closePercorsoDetail();return true;}
+    if(shown('regolamento-detail-view')){closeRegolamentoDetail();return true;}
+    if(shown('poi-detail-view')){closePoiDetail();return true;}
+    return false;
+  }
+
+  // 2) un passo indietro dentro la scheda
+  function stepInsideTab(){
+    if(!shown('app-container'))return false;
+    const t=activeTab();
+    if(t==='quiz'){
+      if(shown('quiz-active-screen')){
+        if(currentQuizMode==='esame'&&!confirm("Vuoi abbandonare l'esame? La sessione in corso andrà persa."))return true;
+        quitQuizActive();return true;
+      }
+      if(shown('quiz-summary-screen')||shown('quiz-storico-screen')||shown('quiz-topic-screen')||shown('quiz-lang-screen')){showQuizMenuScreen();return true;}
+    }
+    if(t==='enciclopedia'&&piazzaViewMode==='detail'){
+      if(shown('street-destination-info'))closeStreetInfo();else backToPiazzaList();
+      return true;
+    }
+    if(t==='home'&&shown('home-prep-menu')){backToHomeMain();return true;}
+    return false;
+  }
+
+  // 3) torna alla scheda precedente
+  function stepTabLevel(){
+    if(!shown('app-container'))return false;
+    if(tabStack.length>1){
+      tabStack.pop();const prev=tabStack[tabStack.length-1];
+      navBack=true;try{switchTab(prev);}finally{navBack=false;}
+      return true;
+    }
+    const t=activeTab();
+    if(t&&t!=='home'){navBack=true;try{switchTab('home');}finally{navBack=false;}tabStack=['home'];return true;}
+    return false;
+  }
+
+  const goBackStep=()=>closeTopLayer()||stepInsideTab()||stepTabLevel();
+
+  // voce di cronologia "sentinella": il tasto indietro la consuma e noi la rimettiamo
+  const push=()=>{try{history.pushState({tx:1},'',location.href);}catch(e){}};
+  function arm(){
+    if(armed)return;armed=true;
+    try{
+      if(history.state&&history.state.tx===1){/* già predisposta prima di un ricaricamento */}
+      else{history.replaceState({tx:0},'',location.href);push();}
+    }catch(e){}
+  }
+  // si attiva al primo tocco vero (altrimenti Chrome ignora le voci aggiunte senza interazione)
+  ['click','pointerup','touchend','keydown'].forEach(ev=>document.addEventListener(ev,arm,{capture:true,passive:true}));
+
+  window.addEventListener('popstate',e=>{
+    if(exiting||!armed)return;
+    if(!e.state||e.state.tx!==0)return;
+    if(goBackStep()){push();return;}
+    const now=Date.now();
+    if(now-lastBack<2000){exiting=true;history.back();return;}
+    lastBack=now;
+    if(window.showToast)showToast('Premi ancora indietro per uscire');
+    push();
+  });
 })();
 </script>
 </body>
