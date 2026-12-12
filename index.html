@@ -315,6 +315,7 @@
                 <button onclick="switchTab('punti-interesse')" id="btn-punti-interesse" class="px-3.5 py-2 rounded-lg bg-slate-700 font-bold text-xs sm:text-sm whitespace-nowrap transition"><i class="fa-solid fa-map-pin mr-1"></i> Punti d'Interesse</button>
                 <button onclick="switchTab('esercizio')" id="btn-esercizio" class="px-3.5 py-2 rounded-lg bg-slate-700 font-bold text-xs sm:text-sm whitespace-nowrap transition"><i class="fa-solid fa-map-location-dot mr-1"></i> Esercizi</button>
                 <button onclick="switchTab('tariffe')" id="btn-tariffe" class="px-3.5 py-2 rounded-lg bg-slate-700 font-bold text-xs sm:text-sm whitespace-nowrap transition"><i class="fa-solid fa-euro-sign mr-1"></i> Tariffe</button>
+                <button onclick="switchTab('calcola')" id="btn-calcola" class="px-3.5 py-2 rounded-lg bg-slate-700 font-bold text-xs sm:text-sm whitespace-nowrap transition"><i class="fa-solid fa-calculator mr-1"></i> Calcola corsa</button>
                 <button onclick="switchTab('posteggi')" id="btn-posteggi" class="px-3.5 py-2 rounded-lg bg-slate-700 font-bold text-xs sm:text-sm whitespace-nowrap transition"><i class="fa-solid fa-square-parking mr-1"></i> Posteggi Taxi</button>
                 <button onclick="switchTab('admin')" id="btn-admin" class="hidden px-3.5 py-2 rounded-lg bg-red-600 font-bold text-xs sm:text-sm whitespace-nowrap transition"><i class="fa-solid fa-lock-open mr-1"></i> Admin</button>
             </nav>
@@ -352,7 +353,7 @@
                                     <i class="fa-solid fa-square-parking text-4xl text-amber-500 group-hover:scale-110 transition"></i>
                                     <span><span class="block font-bold text-base sm:text-lg text-slate-900">Posteggi Taxi</span><span class="block text-xs sm:text-sm text-slate-500 mt-0.5">Elenco dei posteggi con navigazione Google Maps e Waze</span></span>
                                 </button>
-                                <button onclick="switchTab('tariffe');TAR.setView('calc')" class="p-5 bg-slate-50 hover:bg-amber-50 border-2 border-slate-200 hover:border-amber-500 rounded-2xl transition flex items-center gap-4 text-left group shadow-sm">
+                                <button onclick="switchTab('calcola')" class="p-5 bg-slate-50 hover:bg-amber-50 border-2 border-slate-200 hover:border-amber-500 rounded-2xl transition flex items-center gap-4 text-left group shadow-sm">
                                     <i class="fa-solid fa-calculator text-4xl text-amber-500 group-hover:scale-110 transition"></i>
                                     <span><span class="block font-bold text-base sm:text-lg text-slate-900">Calcola corsa</span><span class="block text-xs sm:text-sm text-slate-500 mt-0.5">Stima del costo da via a via, con tappe</span></span>
                                 </button>
@@ -388,7 +389,7 @@
                                 <span class="text-xs text-slate-500 mt-1">Percorsi delle cerchie</span>
                             </button>
 
-                            <button onclick="switchTab('tariffe');TAR.setView('study')" class="p-4 sm:p-5 bg-slate-50 hover:bg-amber-50 border-2 border-slate-200 hover:border-amber-500 rounded-xl transition flex flex-col items-center text-center group shadow-sm">
+                            <button onclick="switchTab('tariffe')" class="p-4 sm:p-5 bg-slate-50 hover:bg-amber-50 border-2 border-slate-200 hover:border-amber-500 rounded-xl transition flex flex-col items-center text-center group shadow-sm">
                                 <i class="fa-solid fa-euro-sign text-3xl sm:text-4xl text-amber-500 mb-2.5 group-hover:scale-110 transition"></i>
                                 <span class="font-bold text-sm sm:text-lg text-slate-900">Tariffe Taxi</span>
                                 <span class="text-xs text-slate-500 mt-1">Studio delle tariffe</span>
@@ -725,6 +726,11 @@
             <!-- SCHEDA POSTEGGI TAXI -->
             <section id="tab-posteggi" class="hidden space-y-4">
                 <div id="posteggi-root"></div>
+            </section>
+
+            <!-- SCHEDA CALCOLA CORSA -->
+            <section id="tab-calcola" class="hidden space-y-4">
+                <div id="calcola-root"></div>
             </section>
 
             <!-- SCHEDA TARIFFE -->
@@ -1914,7 +1920,7 @@ async function loadAdminSegnalazioni() {
             if (quizTimerInterval) clearInterval(quizTimerInterval);
             stopAllAudioEngine();
             
-            ['home', 'quiz', 'enciclopedia', 'percorsi', 'cerchie', 'statali', 'regolamenti', 'punti-interesse', 'esercizio', 'tariffe', 'posteggi', 'admin'].forEach(t => {
+            ['home', 'quiz', 'enciclopedia', 'percorsi', 'cerchie', 'statali', 'regolamenti', 'punti-interesse', 'esercizio', 'tariffe', 'calcola', 'posteggi', 'admin'].forEach(t => {
                 const el = document.getElementById(`tab-${t}`);
                 if(el) el.classList.add("hidden");
                 const btn = document.getElementById(`btn-${t}`);
@@ -1943,7 +1949,8 @@ async function loadAdminSegnalazioni() {
             if (tab === 'cerchie') { renderCerchie(); }
             if (tab === 'regolamenti') { renderRegolamenti(); }
             if (tab === 'statali') { renderStatali(); }
-            if (tab === 'tariffe' && window.TAR) { TAR.open(); }
+            if (tab === 'tariffe' && window.TAR) { TAR.open('study'); }
+            if (tab === 'calcola' && window.TAR) { TAR.open('calc'); }
             if (tab === 'posteggi' && window.POS) { POS.open(); }
         }
 
@@ -5173,19 +5180,25 @@ const TAR=window.TAR={
       }
     }catch(e){/* regole non ancora pubblicate o offline: valori salvati o del PDF */}
   },
-  open(){
+  open(mode){
     this.loadCache();
     if(!$('tar-shell'))this.buildShell();
-    this.renderHead();this.renderStudy();this.setView(this.view);
+    mode=mode||this.view;
+    const tgt=$(mode==='calc'?'calcola-root':'tariffe-root');
+    const sh=$('tar-shell');
+    if(sh.parentNode!==tgt)tgt.appendChild(sh);
+    $('tar-title-txt').textContent=mode==='calc'?'Calcola corsa':'Tariffe Taxi Milano';
+    $('tar-title-ico').className='fa-solid '+(mode==='calc'?'fa-calculator':'fa-euro-sign')+' text-amber-500 mr-2.5';
+    this.renderHead();this.renderStudy();this.setView(mode);
     this.refresh();
   },
   buildShell(){
     $('tariffe-root').innerHTML=`<div id="tar-shell" class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-200 space-y-4">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <h2 class="text-lg sm:text-2xl font-bold flex items-center"><i class="fa-solid fa-euro-sign text-amber-500 mr-2.5"></i> Tariffe Taxi Milano</h2>
+        <h2 class="text-lg sm:text-2xl font-bold flex items-center"><i id="tar-title-ico" class="fa-solid fa-euro-sign text-amber-500 mr-2.5"></i> <span id="tar-title-txt">Tariffe Taxi Milano</span></h2>
         <span id="tar-head" class="text-xs font-bold text-slate-500"></span>
       </div>
-      <div class="flex gap-2">
+      <div class="hidden">
         <button id="tar-v-calc" onclick="TAR.setView('calc')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-lg font-bold text-sm"><i class="fa-solid fa-calculator mr-1.5"></i>Calcola corsa</button>
         <button id="tar-v-study" onclick="TAR.setView('study')" class="flex-1 sm:flex-none px-4 py-2.5 rounded-lg font-bold text-sm"><i class="fa-solid fa-book-open mr-1.5"></i>Tariffe (studio)</button>
       </div>
@@ -5648,7 +5661,7 @@ POS.loadCache();
     else if(tabStack[tabStack.length-1]!==t){tabStack.push(t);if(tabStack.length>30)tabStack.shift();}
   };
 
-  const TABS=['home','quiz','enciclopedia','percorsi','cerchie','statali','regolamenti','punti-interesse','esercizio','tariffe','posteggi','admin'];
+  const TABS=['home','quiz','enciclopedia','percorsi','cerchie','statali','regolamenti','punti-interesse','esercizio','tariffe','calcola','posteggi','admin'];
   const activeTab=()=>TABS.find(t=>shown('tab-'+t))||null;
 
   // 1) finestre e pannelli aperti, dal più in alto
