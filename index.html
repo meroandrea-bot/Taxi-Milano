@@ -5511,6 +5511,17 @@ function navUrl(p,app){
   const q=encodeURIComponent(query(p));
   return app==='waze'?'https://waze.com/ul?q='+q+'&navigate=yes':'https://www.google.com/maps/dir/?api=1&destination='+q+'&travelmode=driving';
 }
+let _wz=null;
+function wazeIcon(){
+  if(_wz)return _wz;
+  // usa il simbolo di Waze della libreria di icone, se disponibile in questa versione; altrimenti un'icona generica
+  try{
+    const t=document.createElement('i');t.className='fa-brands fa-waze';t.style.cssText='position:absolute;visibility:hidden';document.body.appendChild(t);
+    const c=getComputedStyle(t,'::before').content;document.body.removeChild(t);
+    _wz=(c&&c!=='none'&&c!=='normal'&&c!=='""')?'fa-brands fa-waze':'fa-solid fa-diamond-turn-right';
+  }catch(e){_wz='fa-solid fa-diamond-turn-right';}
+  return _wz;
+}
 const POS=window.POS={
   list:defList(),filter:'',me:null,loaded:false,edit:null,
   loadCache(){const c=lsGet(KEY,null);if(c&&Array.isArray(c.list)&&c.list.length)this.list=c.list;},
@@ -5570,13 +5581,13 @@ const POS=window.POS={
     $('pos-note').textContent=this.me?(withXY<this.list.length?'Distanza mostrata solo per i posteggi con coordinate ('+withXY+' su '+this.list.length+').':''):'';
     const other=app==='google'?'waze':'google';
     const lab={google:'Google Maps',waze:'Waze'};
-    const ico={google:'fa-map-location-dot',waze:'fa-diamond-turn-right'};
+    const ico={google:'fa-solid fa-map-location-dot',waze:wazeIcon()};
     box.innerHTML=arr.length?arr.map(p=>`<div class="border border-slate-200 rounded-xl p-3 bg-white shadow-sm flex flex-col gap-2">
         <div class="flex items-start justify-between gap-2"><div class="min-w-0"><div class="font-bold text-slate-900 text-sm sm:text-base break-words">${esc(p.nome)}</div><div class="text-xs text-slate-500 break-words">${esc(p.ind)}</div></div>
         ${p._d!=null?`<span class="text-xs font-bold text-emerald-700 bg-emerald-50 rounded-full px-2 py-0.5 whitespace-nowrap">${p._d<1?Math.round(p._d*1000)+' m':p._d.toFixed(1).replace('.',',')+' km'}</span>`:''}</div>
-        <div class="flex gap-2">
-          <a href="${esc(navUrl(p,app))}" target="_blank" rel="noopener" class="flex-1 text-center px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm"><i class="fa-solid ${ico[app]} mr-1.5"></i>${lab[app]}</a>
-          <a href="${esc(navUrl(p,other))}" target="_blank" rel="noopener" class="px-3 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm">${lab[other]}</a>
+        <div class="grid grid-cols-2 gap-2">
+          <a href="${esc(navUrl(p,app))}" target="_blank" rel="noopener" class="min-w-0 flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-600 text-white font-bold text-xs sm:text-sm whitespace-nowrap"><i class="${ico[app]}"></i>${lab[app]}</a>
+          <a href="${esc(navUrl(p,other))}" target="_blank" rel="noopener" class="min-w-0 flex items-center justify-center gap-1.5 px-2 py-2.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs sm:text-sm whitespace-nowrap"><i class="${ico[other]}"></i>${lab[other]}</a>
         </div></div>`).join(''):'<div class="text-sm text-slate-500 p-3">Nessun posteggio trovato.</div>';
   },
 
