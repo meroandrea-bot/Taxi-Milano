@@ -1926,7 +1926,7 @@ async function loadAdminSegnalazioni() {
             if (quizTimerInterval) clearInterval(quizTimerInterval);
             stopAllAudioEngine();
             
-            ['home', 'quiz', 'enciclopedia', 'percorsi', 'cerchie', 'statali', 'regolamenti', 'punti-interesse', 'esercizio', 'tariffe', 'calcola', 'posteggi', 'admin'].forEach(t => {
+            ['home', 'quiz', 'enciclopedia', 'percorsi', 'cerchie', 'statali', 'regolamenti', 'punti-interesse', 'esercizio', 'interrogami', 'tariffe', 'calcola', 'posteggi', 'admin'].forEach(t => {
                 const el = document.getElementById(`tab-${t}`);
                 if(el) el.classList.add("hidden");
                 const btn = document.getElementById(`btn-${t}`);
@@ -4691,7 +4691,7 @@ bar.innerHTML=items.map(i=>`<button id="bn-${i[0]}" onclick="${i[3]}" class="fle
 document.body.appendChild(bar);
 window.toggleMore=function(){let p=$('more-panel');if(p){p.remove();return;}p=document.createElement('div');p.id='more-panel';p.className='sm:hidden fixed bottom-16 right-2 z-50 bg-white rounded-xl shadow-2xl border border-slate-200 py-1.5 w-60 max-h-[60vh] overflow-y-auto';
   nav.querySelectorAll('button').forEach(b=>{if(b.classList.contains('hidden'))return;const x=document.createElement('button');x.className='w-full text-left px-4 py-2.5 text-sm font-bold text-slate-800 hover:bg-amber-50';x.textContent=b.textContent.trim();x.onclick=()=>{p.remove();b.click();};p.appendChild(x);});document.body.appendChild(p);};
-const studioTabs=['enciclopedia','percorsi','cerchie','statali','regolamenti','punti-interesse','tariffe'];
+const studioTabs=['enciclopedia','percorsi','cerchie','statali','regolamenti','punti-interesse','tariffe','interrogami'];
 const _st=window.switchTab;
 window.switchTab=function(t){_st.apply(this,arguments);const m=$('more-panel');if(m)m.remove();
   const a=t==='home'?'home':t==='quiz'?'quiz':t==='esercizio'?'esercizio':studioTabs.includes(t)?'studio':'altro';
@@ -6074,6 +6074,463 @@ window.POIQ={
 
 </script>
 <script>
+/* ===== INTERROGAZIONE VOCALE SUI PERCORSI (tappa per tappa) ===== */
+(function(){
+const $=id=>document.getElementById(id);
+const LS=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+const SV=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=x=>String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const toast=m=>{if(window.showToast)window.showToast(m)};
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- lettura delle tappe dal testo del Word ---------- */
+const STREETW='via|viale|piazza|piazzale|largo|corso|vicolo|vico|strada|stradone|galleria|foro|alzaia|lungolago|bastioni|passaggio|cavalcavia|cavalcaferrovia|ripa|ponte|circonvallazione|svincolo|naviglio|sottopasso|rotonda';
+const STREET_RE=new RegExp('\\b('+STREETW+')\\b','i');
+const INDIC=/^(?:(?:attravers\w*|attravest\w*|incroci\w*|oltrepass\w*|costeggi\w*|sottopass\w*|sovrapass\w*|prosegui\w*|continu\w*|giri\w*|gira\w*|svolt\w*|imbocc\w*|prendi\w*|entri\w*|arrivi\w*|percorri\w*|resti\w*|tenia\w*|manteni\w*|sempre|dritto|sinistra|destra|a sinistra|a destra|direzione|verso|su|in|per|lungo|fino|a|e poi|poi|ora|quindi)\s+)+/i;
+const OPT_RE=/^(attravers|attravest|incroci|oltrepass|costeggi|sottopass|sovrapass)/i;
+function pretty(s){
+  s=String(s).trim();
+  if(s!==s.toUpperCase())return s;
+  const small=new Set(['di','del','della','dello','dei','degli','delle','d','de','e','la','il','lo','le','gli','l','da','in','al','alla']);
+  return s.toLowerCase().split(' ').map((w,i)=>{
+    const ap=w.search(/['’]/);
+    if(ap>0){const l=w.slice(0,ap),r=w.slice(ap+1);return (small.has(l)&&i>0?l:l.charAt(0).toUpperCase()+l.slice(1))+w.charAt(ap)+r.charAt(0).toUpperCase()+r.slice(1);}
+    if(i>0&&small.has(w))return w;
+    return w.charAt(0).toUpperCase()+w.slice(1);
+  }).join(' ');
+}
+function parseSteps(raw){
+  const out=[];
+  String(raw||'').split('\n').forEach(l=>{
+    const t=l.trim();if(!t)return;
+    const cleaned=t.replace(/^(\d+[\.\)]\s*|-\s*)/,'');
+    cleaned.split(/[,–—-]/).map(p=>p.trim()).filter(Boolean).forEach(part=>{
+      let p=part.replace(/[.;:]+$/,'').trim();
+      const opt=OPT_RE.test(p);
+      let n=p;
+      for(let k=0;k<4;k++){const m=n.replace(INDIC,'').trim();if(m===n)break;n=m;}
+      const sm=n.match(STREET_RE);
+      if(sm&&sm.index>0&&sm.index<40&&!new RegExp('^('+STREETW+')\\b','i').test(n))n=n.slice(sm.index).trim();
+      if(n.length<3)return;
+      out.push({raw:p,name:pretty(n),opt});
+    });
+  });
+  return out;
+}
+
+/* ---------- confronto tollerante tra quello che dici e il nome atteso ---------- */
+const UNITS=['zero','uno','due','tre','quattro','cinque','sei','sette','otto','nove','dieci','undici','dodici','tredici','quattordici','quindici','sedici','diciassette','diciotto','diciannove'];
+const TENS={2:'venti',3:'trenta',4:'quaranta',5:'cinquanta',6:'sessanta',7:'settanta',8:'ottanta',9:'novanta'};
+function numW(n){
+  if(n<20)return UNITS[n];
+  const t=Math.floor(n/10),u=n%10;let b=TENS[t];if(!b)return String(n);
+  if(u===1||u===8)b=b.slice(0,-1);
+  return u?b+UNITS[u]:b;
+}
+function roman(s){
+  const v={i:1,v:5,x:10,l:50,c:100};let r=0;
+  for(let i=0;i<s.length;i++){const a=v[s[i]],b=v[s[i+1]];if(!a)return 0;r+=(b&&b>a)?-a:a;}
+  return r;
+}
+const ORD={primo:'uno',secondo:'due',terzo:'tre',quarto:'quattro',quinto:'cinque',sesto:'sei',settimo:'sette',ottavo:'otto',nono:'nove',decimo:'dieci',undicesimo:'undici',dodicesimo:'dodici',tredicesimo:'tredici',quattordicesimo:'quattordici',quindicesimo:'quindici',sedicesimo:'sedici',ventesimo:'venti'};
+const STOP=new Set(['di','del','della','dello','dei','degli','delle','d','da','la','il','lo','le','gli','i','l','e','al','alla','in','a','san','santa','sant','s']);
+const TYPEW=new Set(STREETW.split('|'));
+function toks(s){
+  let t=String(s).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[’'`]/g,' ').replace(/[^a-z0-9]+/g,' ').trim().split(' ').filter(Boolean);
+  t=t.map(w=>{
+    if(ORD[w])return ORD[w];
+    if(/^\d+$/.test(w)&&+w<100)return numW(+w);
+    if(/^[ivxlc]{2,}$/.test(w)&&roman(w)>0&&roman(w)<100)return numW(roman(w));
+    return w;
+  });
+  while(t.length&&(TYPEW.has(t[0])||STOP.has(t[0])))t.shift();
+  return t.filter(w=>!STOP.has(w));
+}
+const phon=s=>s.replace(/ch/g,'k').replace(/gh/g,'g').replace(/h/g,'').replace(/qu/g,'kw').replace(/c(?=[aou])/g,'k').replace(/q/g,'k').replace(/(.)\1+/g,'$1');
+function lev(a,b){
+  const m=a.length,n=b.length;if(!m)return n;if(!n)return m;
+  let prev=new Array(n+1),cur=new Array(n+1);
+  for(let j=0;j<=n;j++)prev[j]=j;
+  for(let i=1;i<=m;i++){cur[0]=i;for(let j=1;j<=n;j++){cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(a[i-1]===b[j-1]?0:1));}[prev,cur]=[cur,prev];}
+  return prev[n];
+}
+const ratio=(a,b)=>{a=phon(a);b=phon(b);const L=Math.max(a.length,b.length);return L?1-lev(a,b)/L:0;};
+function score(spoken,target){
+  const T=toks(target),S=toks(spoken);
+  if(!T.length||!S.length)return 0;
+  const jt=T.join('');let best=0;
+  const n=T.length;
+  for(let len=Math.max(1,n-1);len<=Math.min(S.length,n+1);len++){
+    for(let i=0;i+len<=S.length;i++)best=Math.max(best,ratio(S.slice(i,i+len).join(''),jt));
+  }
+  best=Math.max(best,ratio(S.join(''),jt));
+  if(n>=2){
+    let hit=0;T.forEach(w=>{if(w.length>=3&&S.some(x=>ratio(x,w)>=0.8))hit++;else if(w.length<3&&S.includes(w))hit++;});
+    if(hit/n>=0.67&&T.some(w=>w.length>=4&&S.some(x=>ratio(x,w)>=0.8)))best=Math.max(best,0.8*(hit/n)+0.1);
+  }
+  return best;
+}
+const OK=0.78,OK_FAR=0.84;
+const FAM={via:'via',viale:'via',piazza:'piazza',piazzale:'piazza'};
+function stype(s){
+  const t=String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z ]+/g,' ').trim().split(/\s+/)[0]||'';
+  return TYPEW.has(t)?(FAM[t]||t):'';
+}
+const core=s=>toks(s).join(' ');
+
+/* ---------- sessione ---------- */
+let S=null,rec=null,listening=false,wantListen=false,restarts=0;
+const PV='milan_perc_voice';
+const pm=()=>{let m=$('pq-modal');if(m)return m;m=document.createElement('div');m.id='pq-modal';m.setAttribute('role','dialog');m.className='hidden fixed inset-0 bg-slate-900/80 flex items-center justify-center p-3';m.style.zIndex='56';document.body.appendChild(m);return m;};
+const BOX='bg-white w-full max-w-lg max-h-[94vh] overflow-y-auto rounded-2xl shadow-2xl p-4 sm:p-5 space-y-3 border border-slate-300';
+
+async function bufferOf(d){
+  let f=d.fileData;
+  const pref=percorsiData.includes(d)?'milan_percorsi_data':'milan_cerchie_data';
+  if(!f){
+    try{const db=await openDatabase();
+      f=await new Promise(res=>{const r=db.transaction('wordFiles','readonly').objectStore('wordFiles').get(pref+'_'+(d.id||d.title));r.onsuccess=()=>res(r.result?r.result.file:null);r.onerror=()=>res(null);});
+    }catch(e){}
+  }
+  if(!f)return null;
+  if(f instanceof Blob)return f.arrayBuffer();
+  const b=atob(String(f).split(',')[1]),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u.buffer;
+}
+async function stepsOf(d){
+  const buf=await bufferOf(d);if(!buf)return [];
+  const r=await mammoth.extractRawText({arrayBuffer:buf});
+  return parseSteps(r.value||'');
+}
+
+const LB=d=>d&&d.kind==='pz'?{pl:'vie',cap:'Vie',nxt:'Qual è la prossima via?',title:'Interrogazione confluenze'}:{pl:'tappe',cap:'Tappe',nxt:'Qual è la prossima?',title:'Interrogazione vocale'};
+function stat(st){return st==='ok'?['fa-circle-check text-emerald-600','bg-emerald-50 border-emerald-300']:st==='miss'?['fa-circle-xmark text-red-600','bg-red-50 border-red-300']:st==='skip'?['fa-circle-minus text-slate-400','bg-slate-50 border-slate-200']:['fa-circle text-slate-300','bg-white border-slate-200'];}
+
+function startScreen(d,steps){
+  const rec=LS(PV,{})[d.title];
+  const req=steps.slice(1).filter(x=>!x.opt).length;
+  pm().innerHTML=`<div class="${BOX}"><div class="flex justify-between items-center gap-2"><h3 class="font-bold text-base text-slate-900"><i class="fa-solid fa-microphone-lines text-amber-500 mr-2"></i>${LB(d).title}</h3><button onclick="PQ.close()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold">Esci</button></div>
+    <p class="text-lg font-black text-slate-900 leading-tight">${esc(pretty(d.title))}</p>
+    ${d.kind==='pz'?`<p class="text-sm text-slate-700">Ti do la via in alto (<b>${esc(steps[0].name)}</b>). Poi dimmi a voce le altre vie in <b>senso antiorario</b>, una dopo l'altra, <b>solo i nomi</b>.</p>`:`<p class="text-sm text-slate-700">Ti do la partenza (<b>${esc(steps[0].name)}</b>). Poi dimmi a voce le tappe una dopo l'altra, <b>solo i nomi</b>, senza "attraversiamo" o "a sinistra in". Le strade che si attraversano sono facoltative.</p>`}
+    <p class="text-xs text-slate-500">${LB(d).cap} da dire: ${req}${rec?` · ultima volta ${rec.last.ok}/${rec.last.n}, migliore ${rec.best}/${rec.last.n}`:''}</p>
+    ${rec&&rec.wrong&&Object.keys(rec.wrong).length?`<p class="text-xs text-red-600 font-bold">Da ripassare: ${Object.keys(rec.wrong).map(esc).join(', ')}</p>`:''}
+    <button onclick="PQ.begin()" class="w-full px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm"><i class="fa-solid fa-play mr-2"></i>Inizia</button>
+    ${('webkitSpeechRecognition' in window||'SpeechRecognition' in window)?'':'<p class="text-xs text-red-600 font-bold">Questo browser non supporta il microfono: puoi scrivere le tappe nel campo di testo.</p>'}</div>`;
+}
+
+function view(msg){
+  if(!S)return;
+  const i=S.cur,steps=S.steps,total=steps.length;
+  const req=steps.slice(1).filter(x=>!x.opt).length,done=steps.slice(1).filter((x,k)=>S.st[k+1]==='ok'&&!x.opt).length;
+  const rows=steps.map((x,k)=>{
+    const st=S.st[k]||'';const [ic,bg]=stat(st);
+    const show=k===0||st==='ok'||st==='miss'||st==='skip';
+    const cur=(k===i);
+    return `<div class="flex items-center gap-2 px-3 py-2 rounded-lg border ${cur?'border-amber-500 bg-amber-50 ring-1 ring-amber-400':bg}"><span class="w-6 text-xs font-black text-slate-500">${k+1}</span><span class="flex-1 min-w-0 text-sm font-bold ${show?'text-slate-900':'text-slate-400'} break-words">${show?esc(x.name):(cur?LB(S.doc).nxt:'• • •')}${x.opt&&show?' <span class="text-[10px] font-semibold text-slate-500">(facoltativa)</span>':''}</span><i class="fa-solid ${k===0?'fa-flag text-amber-500':ic}"></i></div>`;}).join('');
+  pm().innerHTML=`<div class="${BOX}"><div class="flex justify-between items-center gap-2"><div class="min-w-0"><p class="text-[11px] font-black uppercase tracking-wider text-amber-600">${LB(S.doc).title}</p><p class="font-black text-slate-900 leading-tight break-words">${esc(pretty(S.doc.title))}</p></div><button onclick="PQ.close()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold flex-shrink-0">Esci</button></div>
+    <div class="text-xs font-bold text-slate-600">Dette ${done} su ${req}</div>
+    <div class="space-y-1.5 max-h-[34vh] overflow-y-auto pr-1" id="pq-rows">${rows}</div>
+    <div class="flex items-center gap-2"><button id="pq-mic" onclick="PQ.toggleMic()" class="flex-1 px-4 py-3 rounded-xl ${listening?'bg-red-600 hover:bg-red-700':'bg-amber-500 hover:bg-amber-600'} text-white font-bold text-sm"><i class="fa-solid fa-microphone mr-2"></i>${listening?'In ascolto... tocca per fermare':'Parla'}</button></div>
+    <p id="pq-heard" class="text-xs ${S.heardBad?'text-red-600':'text-slate-600'} min-h-[1.2rem] break-words">${msg||''}</p>
+    <div class="flex gap-2"><input id="pq-text" type="text" placeholder="oppure scrivi la tappa..." class="flex-1 min-w-0 px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 bg-white" onkeydown="if(event.key==='Enter')PQ.sendText()"><button onclick="PQ.sendText()" class="px-3 py-2 rounded-lg bg-slate-800 text-white text-xs font-bold">Invia</button></div>
+    <div class="flex flex-wrap gap-2">${S.fail?'<button onclick="PQ.manual()" class="px-3 py-2 rounded-lg border border-emerald-400 text-emerald-700 bg-emerald-50 text-xs font-bold"><i class="fa-solid fa-check mr-1"></i>L\'ho detto giusto</button>':''}
+    <button onclick="PQ.reveal()" class="px-3 py-2 rounded-lg border border-slate-300 text-slate-700 bg-white text-xs font-bold"><i class="fa-solid fa-eye mr-1"></i>Non lo so</button>
+    <button onclick="PQ.finish()" class="px-3 py-2 rounded-lg border border-slate-300 text-slate-700 bg-white text-xs font-bold ml-auto"><i class="fa-solid fa-flag-checkered mr-1"></i>Fine</button></div></div>`;
+  const r=$('pq-rows');if(r){const c=r.children[Math.min(i,r.children.length-1)];if(c&&c.scrollIntoView)try{c.scrollIntoView({block:'nearest'})}catch(e){}}
+}
+
+function mark(k,st){S.st[k]=st;}
+function advance(){
+  while(S.cur<S.steps.length&&S.st[S.cur]&&S.st[S.cur]!=='')S.cur++;
+  if(S.cur>=S.steps.length)finish();
+}
+/* elabora quello che hai detto (alts = alternative del riconoscimento) */
+function handle(alts){
+  if(!S||S.done)return;
+  // Una frase può contenere più tappe di fila: si dividono su virgole, "poi", "e", "quindi"
+  const lists=alts.map(a=>String(a).split(/,|\bpoi\b|\bquindi\b|\bdopo\b/i).map(x=>x.trim()).filter(Boolean));
+  const main=lists[0]&&lists[0].length?lists[0]:[alts[0]];
+  const n=main.length;
+  let heard=[],okAny=false,badAny=false;
+  for(let pi=0;pi<n;pi++){
+    const cands=alts.map((a,ai)=>(lists[ai]&&lists[ai].length===n?lists[ai][pi]:(n===1?a:main[pi])));
+    const r=matchOne(cands);
+    heard.push(main[pi]);
+    if(r)okAny=true;else badAny=true;
+    if(S.done)return;
+  }
+  S.heardBad=badAny&&!okAny;
+  S.fail=badAny;
+  view((okAny?'<i class="fa-solid fa-check text-emerald-600 mr-1"></i>':'<i class="fa-solid fa-xmark text-red-600 mr-1"></i>')+'Ho capito: «'+esc(heard.join(' · '))+'»'+(badAny&&!okAny?' — non corrisponde alla tappa attesa. Riprova, oppure tocca "L\'ho detto giusto".':''));
+}
+function matchOne(cands){
+  const steps=S.steps;let first=-1;
+  for(let k=S.cur;k<steps.length;k++){if(!steps[k].opt){first=k;break;}}
+  const near=[];for(let k=S.cur;k<steps.length&&k<=(first<0?steps.length-1:first);k++)near.push(k);
+  const far=[];if(first>=0)for(let k=first+1;k<steps.length&&k<=first+3;k++)far.push(k);
+  const sc=k=>{
+    const base=Math.max(...cands.map(c=>score(c,steps[k].name)));
+    if(base<OK)return base;
+    // stessa parola con tipo diverso (es. Galleria / Corso Vittorio Emanuele II): se hai detto il tipo, deve coincidere
+    const tt=stype(steps[k].name);
+    const spokenT=cands.map(stype).filter(Boolean);
+    if(tt&&spokenT.length&&!spokenT.includes(tt)){
+      const ck=core(steps[k].name);
+      for(let j=S.cur;j<steps.length;j++){if(j!==k&&!S.st[j]&&core(steps[j].name)===ck&&spokenT.includes(stype(steps[j].name)))return 0;}
+    }
+    return base;
+  };
+  let pick=-1,bs=0;
+  near.forEach(k=>{const s=sc(k);if(s>=OK&&s>bs){bs=s;pick=k;}});
+  if(pick<0){far.forEach(k=>{const s=sc(k);if(s>=OK_FAR&&s>bs){bs=s;pick=k;}});}
+  if(pick<0){
+    // già detta prima?
+    for(let k=1;k<S.cur;k++){if(S.st[k]==='ok'&&sc(k)>=OK){toast('Questa l\'hai già detta');return false;}}
+    return false;
+  }
+  for(let k=S.cur;k<pick;k++){
+    if(S.st[k])continue;
+    if(steps[k].opt)mark(k,'skip');else{mark(k,'miss');S.wrong[steps[k].name]=(S.wrong[steps[k].name]||0)+1;}
+  }
+  mark(pick,'ok');S.cur=pick+1;S.fail=false;
+  try{if(navigator.vibrate)navigator.vibrate(25);}catch(e){}
+  advance();
+  return true;
+}
+
+function finish(){
+  if(!S||S.done)return;
+  stopMic();S.done=true;
+  const steps=S.steps;
+  steps.forEach((x,k)=>{if(k>0&&!S.st[k]){if(x.opt)mark(k,'skip');else{mark(k,'miss');S.wrong[x.name]=(S.wrong[x.name]||0)+1;}}});
+  const req=steps.slice(1).filter(x=>!x.opt).length;
+  const ok=steps.filter((x,k)=>k>0&&!x.opt&&S.st[k]==='ok'&&!S.revealed[k]).length;
+  const all=LS(PV,{}),old=all[S.doc.title]||{att:0,best:0};
+  const wrong=Object.assign({},old.wrong||{});
+  steps.forEach((x,k)=>{if(k>0&&!x.opt){if(S.st[k]==='ok'&&!S.revealed[k]){delete wrong[x.name];}else wrong[x.name]=1;}});
+  all[S.doc.title]={last:{ok,n:req},best:Math.max(old.best||0,ok),att:(old.att||0)+1,wrong};SV(PV,all);
+  const pct=req?Math.round(ok*100/req):0;
+  const rows=steps.map((x,k)=>{
+    const st=k===0?'ok':S.st[k];const [ic,bg]=stat(st);
+    return `<div class="flex items-start gap-2 px-3 py-2 rounded-lg border ${bg}"><span class="w-6 text-xs font-black text-slate-500 pt-0.5">${k+1}</span><span class="flex-1 min-w-0 text-sm font-bold text-slate-900 break-words">${esc(x.name)}${x.opt?' <span class="text-[10px] font-semibold text-slate-500">(facoltativa)</span>':''}${x.raw&&x.raw.trim().toLowerCase()!==x.name.toLowerCase()?`<span class="block text-[11px] font-medium text-slate-500">${esc(pretty(x.raw))}</span>`:''}</span><i class="fa-solid ${k===0?'fa-flag text-amber-500':ic} pt-0.5"></i></div>`;}).join('');
+  pm().innerHTML=`<div class="${BOX}"><div class="flex justify-between items-center gap-2"><h3 class="font-bold text-base text-slate-900"><i class="fa-solid fa-flag-checkered text-amber-500 mr-2"></i>Risultato</h3><button onclick="PQ.close()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold">Chiudi</button></div>
+    <p class="font-black text-slate-900 leading-tight">${esc(pretty(S.doc.title))}</p>
+    <p class="text-3xl font-black ${pct>=80?'text-emerald-600':pct>=50?'text-amber-600':'text-red-600'}">${ok} su ${req} <span class="text-base font-bold text-slate-500">(${pct}%)</span></p>
+    <p class="text-xs text-slate-500">${S.doc.kind==='pz'?'Le vie in rosso sono quelle dimenticate, sbagliate o che hai fatto rivelare. L\'ordine è antiorario, partendo dalla via in alto.':'Le tappe in rosso sono quelle dimenticate, sbagliate o che hai fatto rivelare. Sotto ogni tappa vedi come è scritta nel documento.'}</p>
+    <div class="space-y-1.5">${rows}</div>
+    <div class="flex gap-2"><button onclick="PQ.begin()" class="flex-1 px-4 py-3 rounded-xl bg-amber-500 hover:bg-amber-600 text-white font-bold text-sm"><i class="fa-solid fa-rotate-right mr-2"></i>Riprova</button><button onclick="${S.doc.kind==='pz'?'PQ.pzRandom()':'PQ.random()'}" class="px-4 py-3 rounded-xl bg-slate-800 text-white font-bold text-sm"><i class="fa-solid fa-shuffle mr-1"></i>Altro</button></div></div>`;
+}
+
+/* ---------- microfono ---------- */
+function stopMic(){
+  wantListen=false;listening=false;
+  if(rec){try{rec.onend=null;rec.onresult=null;rec.onerror=null;rec.abort();}catch(e){}rec=null;}
+}
+function startMic(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('Il microfono non è supportato: scrivi le tappe nel campo di testo');return;}
+  try{if(typeof stopAllAudioEngine==='function')stopAllAudioEngine();}catch(e){}
+  stopMic();wantListen=true;restarts=0;
+  const go=()=>{
+    if(!wantListen||!S||S.done)return;
+    rec=new SR();rec.lang='it-IT';rec.continuous=true;rec.interimResults=true;rec.maxAlternatives=5;
+    rec.onstart=()=>{listening=true;S.fail=S.fail;const b=$('pq-mic');if(b){b.className=b.className.replace('bg-amber-500 hover:bg-amber-600','bg-red-600 hover:bg-red-700');b.innerHTML='<i class="fa-solid fa-microphone mr-2"></i>In ascolto... tocca per fermare';}};
+    rec.onresult=ev=>{
+      for(let i=ev.resultIndex;i<ev.results.length;i++){
+        const r=ev.results[i];
+        if(r.isFinal){const alts=[];for(let k=0;k<r.length;k++)alts.push(r[k].transcript);handle(alts.filter(Boolean));}
+        else{const h=$('pq-heard');if(h){h.className='text-xs text-slate-500 min-h-[1.2rem]';h.textContent='…'+r[0].transcript;}}
+      }
+    };
+    rec.onerror=ev=>{
+      if(ev.error==='not-allowed'||ev.error==='service-not-allowed'){wantListen=false;toast('Microfono non consentito: attivalo nelle impostazioni del browser');}
+      else if(ev.error==='network'){wantListen=false;toast('Il riconoscimento vocale ha bisogno di internet');}
+    };
+    rec.onend=()=>{
+      listening=false;
+      if(wantListen&&S&&!S.done&&restarts<40){restarts++;setTimeout(go,250);}
+      else{wantListen=false;if(S&&!S.done)view(S._last);}
+    };
+    try{rec.start();}catch(e){wantListen=false;}
+  };
+  go();
+}
+
+window.PQ={
+  parse:parseSteps,score,pretty,
+  async open(d){
+    pm().classList.remove('hidden');
+    pm().innerHTML=`<div class="${BOX}"><p class="text-sm text-slate-600"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Lettura del percorso...</p></div>`;
+    let steps=[];
+    try{steps=await stepsOf(d);}catch(e){}
+    if(steps.length<3){pm().innerHTML=`<div class="${BOX}"><p class="text-red-600 font-bold text-sm">Non riesco a ricavare le tappe da questo documento.</p><button onclick="PQ.close()" class="px-4 py-2 bg-slate-800 text-white rounded-lg text-sm font-bold">Chiudi</button></div>`;return;}
+    S={doc:d,steps,st:{},cur:1,wrong:{},revealed:{},fail:false,heardBad:false,done:false};
+    startScreen(d,steps);
+  },
+  openSteps(d,steps){
+    pm().classList.remove('hidden');
+    S={doc:d,steps,st:{},cur:1,wrong:{},revealed:{},fail:false,heardBad:false,done:false};
+    startScreen(d,steps);
+  },
+  pzOpen(p){
+    if(!p||!p.confluences||p.confluences.length<4){toast('Piazza con poche vie: non adatta');return;}
+    let confs=[...p.confluences],top=confs[0];
+    if(typeof customDescriptions!=='undefined'&&customDescriptions[p.name]){const f=Object.keys(customDescriptions[p.name]).find(k=>confs.includes(k));if(f)top=f;}
+    const ti=confs.indexOf(top);if(ti>0)confs=confs.slice(ti).concat(confs.slice(0,ti));
+    this.openSteps({title:(p.type?p.type+' ':'')+p.name,kind:'pz',id:p.id},confs.map(c=>({raw:c,name:c,opt:false})));
+  },
+  pzCurrent(){const s=$('exercise-select');const p=s&&piazzeData[Number(s.value)];if(!p){toast('Scegli prima una piazza');return;}this.pzOpen(p);},
+  pzRandom(){
+    stopMic();
+    let c=[];try{c=exCandidates();}catch(e){}
+    if(!c.length)c=piazzeData.map((_,i)=>i);
+    const cur=S&&S.doc&&S.doc.kind==='pz'?S.doc.id:null;
+    const o=c.filter(i=>piazzeData[i].id!==cur&&piazzeData[i].confluences.length>=4);
+    if(!o.length){toast('Nessuna piazza disponibile');return;}
+    this.pzOpen(piazzeData[rnd(o)]);
+  },
+  openCurrent(){
+    const t=currentActiveDocTitle;const d=percorsiData.concat(cerchieData).find(x=>x.title===t);
+    if(!d){toast('Apri prima un percorso');return;}this.open(d);
+  },
+  async random(sec){
+    stopMic();
+    const pool=sec==='cerc'?cerchieData:sec==='perc'?percorsiData:(S&&cerchieData.includes(S.doc)?cerchieData:percorsiData);
+    if(!pool.length){toast('Nessun documento disponibile');return;}
+    this.open(rnd(pool));
+  },
+  begin(){
+    if(!S)return;stopMic();
+    S={doc:S.doc,steps:S.steps,st:{0:'ok'},cur:1,wrong:{},revealed:{},fail:false,heardBad:false,done:false};
+    advance();if(S&&!S.done)view('');
+  },
+  toggleMic(){if(listening||wantListen){stopMic();view('');}else startMic();},
+  sendText(){const i=$('pq-text');if(!i||!i.value.trim())return;const v=i.value.trim();i.value='';handle([v]);},
+  manual(){
+    if(!S||S.done)return;
+    let k=S.cur;while(k<S.steps.length&&S.steps[k].opt){if(!S.st[k])mark(k,'skip');k++;}
+    if(k>=S.steps.length){finish();return;}
+    mark(k,'ok');S.cur=k+1;S.fail=false;S.heardBad=false;advance();if(!S.done)view('Tappa accettata.');
+  },
+  reveal(){
+    if(!S||S.done)return;
+    let k=S.cur;while(k<S.steps.length&&S.steps[k].opt){if(!S.st[k])mark(k,'skip');k++;}
+    if(k>=S.steps.length){finish();return;}
+    mark(k,'miss');S.revealed[k]=true;S.wrong[S.steps[k].name]=(S.wrong[S.steps[k].name]||0)+1;S.cur=k+1;S.fail=false;S.heardBad=false;advance();
+    if(!S.done)view('Era: '+esc(S.steps[k].name)+(S.steps[k].raw&&pretty(S.steps[k].raw).toLowerCase()!==S.steps[k].name.toLowerCase()?' ('+esc(pretty(S.steps[k].raw))+')':''));
+  },
+  finish,
+  close(){stopMic();const m=$('pq-modal');if(m)m.classList.add('hidden');}
+};
+
+/* ---------- punti d'ingresso ---------- */
+(function(){
+  const eb=$('ex-bar');
+  if(eb&&!$('pzq-bar'))eb.insertAdjacentHTML('beforebegin',`<div id="pzq-bar" class="flex flex-wrap gap-2 mb-2"><button onclick="PQ.pzCurrent()" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-bold"><i class="fa-solid fa-microphone-lines mr-1.5"></i>Interrogami a voce su questa piazza</button><button onclick="PQ.pzRandom()" class="px-4 py-2 rounded-lg bg-white border border-indigo-300 text-indigo-700 text-sm font-bold"><i class="fa-solid fa-shuffle mr-1.5"></i>A sorpresa</button></div>`);
+  const tb=$('btn-toggle-view')&&$('btn-toggle-view').parentNode;
+  if(tb&&!$('pc-quiz')){
+    const b=document.createElement('button');b.id='pc-quiz';b.setAttribute('aria-label','Interrogazione vocale');
+    b.className='px-3.5 py-2 text-white font-bold rounded-lg text-xs sm:text-sm transition flex items-center gap-1.5 shadow-sm bg-indigo-600 hover:bg-indigo-700';
+    b.innerHTML='<i class="fa-solid fa-microphone-lines"></i> Interrogami';b.onclick=()=>PQ.openCurrent();tb.appendChild(b);
+  }
+})();
+})();
+
+</script>
+<script>
+/* ===== SCHEDA "INTERROGAMI" (raccoglie le interrogazioni vocali e il quiz sui punti d'interesse) ===== */
+(function(){
+const $=id=>document.getElementById(id);
+const LS=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+const esc=x=>String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const low=s=>String(s).toLowerCase();
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+let sec=null,scope='tutte',q='';
+const PV='milan_perc_voice';
+const CARD='p-4 sm:p-5 bg-slate-50 hover:bg-amber-50 border-2 border-slate-200 hover:border-amber-500 rounded-xl transition flex flex-col items-center text-center group shadow-sm';
+
+function ensure(){
+  if($('tab-interrogami'))return $('tab-interrogami');
+  const s=document.createElement('section');s.id='tab-interrogami';s.className='hidden space-y-4';
+  const ref=$('tab-esercizio');ref.parentNode.insertBefore(s,ref);return s;
+}
+function lastOf(title){const r=LS(PV,{})[title];return r&&r.last?r.last.ok+'/'+r.last.n:'';}
+function head(title,back){
+  return `<div class="flex items-center justify-between pb-2 border-b border-slate-200 mb-3"><button onclick="${back}" class="px-3.5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 rounded-lg text-xs sm:text-sm font-bold transition flex items-center gap-1.5 shadow-sm"><i class="fa-solid fa-arrow-left"></i> <span>Indietro</span></button><h3 class="font-bold text-base sm:text-lg text-slate-800">${title}</h3><div class="w-20"></div></div>`;
+}
+function pzList(){
+  const fav=LS('milan_fav_piazze',[]),err=Object.keys(LS('milan_piazze_errors',{})).map(Number);
+  return piazzeData.filter(p=>p.confluences&&p.confluences.length>=4).filter(p=>scope==='fav'?fav.includes(p.id):scope==='err'?err.includes(p.id):true)
+    .filter(p=>!q||low((p.type||'')+' '+p.name).includes(q));
+}
+function docList(s){
+  return [...(s==='cerc'?cerchieData:percorsiData)].sort((a,b)=>naturalSort(a.title,b.title)).filter(d=>!q||low(d.title).includes(q));
+}
+function renderList(){
+  const box=$('int-list');if(!box)return;
+  if(sec==='pz'){
+    const l=pzList();
+    box.innerHTML=l.length?l.map(p=>{const t=(p.type?p.type+' ':'')+p.name,lo=lastOf(t);
+      return `<button data-id="${esc(p.id)}" class="w-full text-left px-4 py-3 bg-white hover:bg-amber-50 border border-slate-200 hover:border-amber-500 rounded-xl transition flex items-center justify-between gap-3"><span class="font-bold text-sm sm:text-base text-slate-900 break-words min-w-0">${esc(t)}</span><span class="text-xs text-slate-500 flex-shrink-0">${p.confluences.length} vie${lo?' · ultima '+lo:''}</span></button>`;}).join('')
+      :`<p class="text-center text-sm text-slate-500 py-6">${scope==='fav'?'Nessuna piazza tra i preferiti.':scope==='err'?'Nessuna piazza da ripassare 🎉':'Nessuna piazza trovata.'}</p>`;
+    box.querySelectorAll('button[data-id]').forEach(b=>b.onclick=()=>{const p=piazzeData.find(x=>String(x.id)===b.dataset.id);if(p)PQ.pzOpen(p);});
+  }else{
+    const l=docList(sec);
+    box.innerHTML=l.length?l.map((d,i)=>{const lo=lastOf(d.title);
+      return `<button data-i="${i}" class="w-full text-left px-4 py-3 bg-white hover:bg-amber-50 border border-slate-200 hover:border-amber-500 rounded-xl transition flex items-center justify-between gap-3"><span class="font-bold text-sm sm:text-base text-slate-900 break-words min-w-0">${esc(PQ.pretty(d.title))}</span>${lo?`<span class="text-xs text-slate-500 flex-shrink-0">ultima ${lo}</span>`:''}</button>`;}).join('')
+      :`<p class="text-center text-sm text-slate-500 py-6">Nessun documento trovato.</p>`;
+    box.querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>PQ.open(l[+b.dataset.i]));
+  }
+}
+function render(){
+  const root=ensure();
+  if(!sec){
+    root.innerHTML=`<div class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-200">${head('Interrogami',"switchTab('home');showPrepMenu()")}
+      <p class="text-sm text-slate-600 mb-4">Scegli su cosa vuoi essere interrogato. Le interrogazioni sono a voce (puoi anche scrivere le risposte).</p>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
+        <button onclick="INT.go('pz')" class="${CARD}"><i class="fa-solid fa-book text-3xl sm:text-4xl text-amber-500 mb-2.5 group-hover:scale-110 transition"></i><span class="font-bold text-sm sm:text-lg text-slate-900">Confluenze Piazze</span><span class="text-xs text-slate-500 mt-1">Le vie in senso antiorario</span></button>
+        <button onclick="INT.go('perc')" class="${CARD}"><i class="fa-solid fa-route text-3xl sm:text-4xl text-amber-500 mb-2.5 group-hover:scale-110 transition"></i><span class="font-bold text-sm sm:text-lg text-slate-900">Percorsi Taxi</span><span class="text-xs text-slate-500 mt-1">Tappa per tappa</span></button>
+        <button onclick="INT.go('cerc')" class="${CARD}"><i class="fa-solid fa-circle-nodes text-3xl sm:text-4xl text-amber-500 mb-2.5 group-hover:scale-110 transition"></i><span class="font-bold text-sm sm:text-lg text-slate-900">Le cinque cerchie</span><span class="text-xs text-slate-500 mt-1">Tappa per tappa</span></button>
+        <button onclick="POIQ.open()" class="${CARD}"><i class="fa-solid fa-map-pin text-3xl sm:text-4xl text-amber-500 mb-2.5 group-hover:scale-110 transition"></i><span class="font-bold text-sm sm:text-lg text-slate-900">Punti d'Interesse</span><span class="text-xs text-slate-500 mt-1">Quiz: dove si trova?</span></button>
+      </div></div>`;
+    return;
+  }
+  const T={pz:'Confluenze Piazze',perc:'Percorsi Taxi',cerc:'Le cinque cerchie'}[sec];
+  const pill=(on,t,f)=>`<button onclick="${f}" class="px-3 py-1.5 rounded-full text-xs font-bold border ${on?'bg-amber-500 text-white border-amber-500':'bg-white text-slate-700 border-slate-300'}">${t}</button>`;
+  root.innerHTML=`<div class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-200">${head(T,'INT.go(null)')}
+    <button onclick="INT.surprise()" class="w-full px-4 py-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-sm sm:text-base mb-3"><i class="fa-solid fa-shuffle mr-2"></i>A sorpresa</button>
+    ${sec==='pz'?`<div class="flex flex-wrap gap-2 mb-3">${pill(scope==='tutte','Tutte',"INT.setScope('tutte')")}${pill(scope==='fav','Preferiti',"INT.setScope('fav')")}${pill(scope==='err','Da ripassare',"INT.setScope('err')")}</div>`:''}
+    <p class="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">Oppure scegli tu</p>
+    <input id="int-q" type="search" value="${esc(q)}" placeholder="Cerca..." oninput="INT.search(this.value)" class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm sm:text-base bg-slate-50 mb-3">
+    <div id="int-list" class="space-y-2 max-h-[55vh] overflow-y-auto pr-1"></div></div>`;
+  renderList();
+}
+ensure();
+window.INT={
+  render,
+  go(s){sec=s;scope='tutte';q='';render();window.scrollTo(0,0);},
+  setScope(s){scope=s;render();},
+  search(v){q=low(v.trim());renderList();},
+  surprise(){
+    if(sec==='pz'){const sq=q;q='';const l=pzList();q=sq;if(!l.length){if(window.showToast)showToast(scope==='fav'?'Nessuna piazza tra i preferiti.':scope==='err'?'Nessuna piazza da ripassare 🎉':'Nessuna piazza disponibile');return;}PQ.pzOpen(rnd(l));}
+    else PQ.random(sec);
+  }
+};
+/* ingresso nel menu "Prepararsi all'esame" */
+(function(){
+  const g=document.querySelector('#home-prep-menu .grid');
+  if(g&&!$('prep-interrogami'))g.insertAdjacentHTML('afterbegin',`<button id="prep-interrogami" onclick="switchTab('interrogami')" class="${CARD}"><i class="fa-solid fa-microphone-lines text-3xl sm:text-4xl text-indigo-500 mb-2.5 group-hover:scale-110 transition"></i><span class="font-bold text-sm sm:text-lg text-slate-900">Interrogami</span><span class="text-xs text-slate-500 mt-1">Piazze, percorsi, cerchie, punti d'interesse</span></button>`);
+  const _st=window.switchTab;
+  window.switchTab=function(t){
+    if(t==='interrogami')sec=null;
+    const r=_st.apply(this,arguments);
+    if(t==='interrogami')render();
+    return r;
+  };
+})();
+})();
+
+</script>
+<script>
 /* ===== Tasto INDIETRO di Android: chiude un livello alla volta; dalla Home serve un secondo tocco per uscire ===== */
 (function(){
   const $=id=>document.getElementById(id);
@@ -6089,7 +6546,7 @@ window.POIQ={
     else if(tabStack[tabStack.length-1]!==t){tabStack.push(t);if(tabStack.length>30)tabStack.shift();}
   };
 
-  const TABS=['home','quiz','enciclopedia','percorsi','cerchie','statali','regolamenti','punti-interesse','esercizio','tariffe','calcola','posteggi','admin'];
+  const TABS=['home','quiz','enciclopedia','percorsi','cerchie','statali','regolamenti','punti-interesse','esercizio','interrogami','tariffe','calcola','posteggi','admin'];
   const activeTab=()=>TABS.find(t=>shown('tab-'+t))||null;
 
   // 1) finestre e pannelli aperti, dal più in alto
@@ -6098,6 +6555,7 @@ window.POIQ={
     if(shown('segnalazione-modal')){closeSegnalazioneModal();return true;}
     if(shown('note-legali-modal')){closeNoteLegaliModal();return true;}
     if(shown('note-ed')){NOTE.close();return true;}
+    if(shown('pq-modal')){PQ.close();return true;}
     if(shown('note-list')){NOTE.closeList();return true;}
     if(shown('poiq-modal')){POIQ.close();return true;}
     if(shown('gs-modal')){closeGlobalSearch();return true;}
