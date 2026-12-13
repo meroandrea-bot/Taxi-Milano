@@ -4925,18 +4925,19 @@ function poiNav(box){
   if(box.querySelector('.poi-nav')||box.querySelector('.fa-spinner')||box.querySelector('.text-red-500'))return;
   const els=[...box.querySelectorAll('p,li')].filter(e=>!e.closest('.rd-bar,.rd-toc,.poi-nav')&&e.textContent.trim());
   const norm=s=>s.replace(/\s+/g,' ').trim();
+  const nt=e=>{const c=e.cloneNode(true);c.querySelectorAll('br').forEach(b=>b.replaceWith(' '));return norm(c.textContent);};
   const isAddr=(t)=>{if(t.length>150||/[.;:]\s/.test(t))return null;const m=t.match(STREET);return m?m:null;};
   els.forEach((el,i)=>{
-    const t=norm(el.textContent),m=isAddr(t);if(!m)return;
+    const t=nt(el),m=isAddr(t);if(!m)return;
     let name='',addr=t;
     if(m.index===0){
-      const pv=i>0?norm(els[i-1].textContent):'';
+      const pv=i>0?nt(els[i-1]):'';
       if(pv&&pv.length<110&&!isAddr(pv)&&!els[i-1].dataset.navDone)name=pv;
     }else{
       name=norm(t.slice(0,m.index)).replace(/[-–:,]+$/,'').trim();addr=t.slice(m.index);
       if(name.length<3)name='';
     }
-    const segs=addr.split(/\s+-\s+/).map(norm).filter(Boolean);
+    const segs=addr.split(new RegExp('\\s+-\\s+|\\s*/\\s*(?=\\b(?:'+STREET.source.slice(3,-3)+')\\b)|,\\s*(?=\\b(?:'+STREET.source.slice(3,-3)+')\\b)','i')).map(norm).filter(Boolean);
     const multi=segs.length>1;
     const wrap=document.createElement('div');wrap.className='poi-nav flex flex-wrap gap-2 mt-1 mb-2';wrap.setAttribute('contenteditable','false');
     segs.forEach(seg=>{
