@@ -89,6 +89,8 @@
             z-index: 10;
         }
         .orbit-slot {
+            line-height: 1.15;
+            overflow-wrap: anywhere;
             position: absolute;
             width: 115px;
             min-height: 42px;
@@ -794,20 +796,24 @@
             <!-- SCHEDA ESERCIZI -->
             <section id="tab-esercizio" class="hidden space-y-4">
                 <div class="bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-slate-200">
-                    <div class="flex justify-between items-center mb-3.5 flex-wrap gap-3">
-                        <h2 class="text-lg sm:text-2xl font-bold flex items-center"><i class="fa-solid fa-route text-amber-500 mr-2.5"></i> Esercizi Confluenze</h2>
-                        
-                        <div class="flex items-center gap-2.5 w-full sm:w-auto">
-                            <div class="relative flex-1 sm:w-72">
-                                <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
-                                    <i class="fa-solid fa-magnifying-glass text-sm"></i>
-                                </span>
-                                <input type="text" id="exercise-search-input" oninput="filterExerciseDropdown()" placeholder="Cerca piazza..." class="w-full pl-9 pr-3 py-2 border rounded-lg text-sm sm:text-base bg-slate-50 font-semibold focus:ring-2 focus:ring-amber-500 focus:outline-none">
-                                <div id="exercise-suggestions" class="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-56 overflow-y-auto z-30 hidden"></div>
-                            </div>
-                            <select id="exercise-select" onchange="loadExercise()" class="px-3 py-2 border rounded-lg text-sm sm:text-base bg-slate-50 font-bold text-slate-800 max-w-[140px] sm:max-w-xs"></select>
-                            
-                            <button id="btn-mic-exercise" onclick="toggleVoiceInputExercise()" class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold text-sm transition flex items-center gap-1.5 shadow" title="Pronuncia le vie in senso antiorario">
+                    <div id="ex-title-bar" class="bg-slate-900 text-white rounded-xl px-4 py-3 mb-3 shadow flex items-center gap-3">
+                        <i class="fa-solid fa-route text-amber-400 text-xl flex-shrink-0"></i>
+                        <div class="min-w-0">
+                            <div id="ex-title-type" class="text-[11px] sm:text-xs uppercase tracking-widest text-amber-400 font-extrabold">Esercizio confluenze</div>
+                            <div id="ex-title-name" class="text-xl sm:text-3xl font-black leading-tight break-words">-</div>
+                        </div>
+                    </div>
+                    <div class="mb-3.5 space-y-2">
+                        <div class="relative">
+                            <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-slate-400">
+                                <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                            </span>
+                            <input type="text" id="exercise-search-input" oninput="filterExerciseDropdown()" placeholder="Cerca piazza..." class="w-full pl-9 pr-3 py-2 border rounded-lg text-sm sm:text-base bg-slate-50 font-semibold focus:ring-2 focus:ring-amber-500 focus:outline-none">
+                            <div id="exercise-suggestions" class="absolute left-0 right-0 mt-1 bg-white border border-slate-200 rounded-lg shadow-xl max-h-56 overflow-y-auto z-30 hidden"></div>
+                        </div>
+                        <div class="flex items-center gap-2.5">
+                            <select id="exercise-select" onchange="loadExercise()" class="flex-1 min-w-0 px-3 py-2 border rounded-lg text-sm sm:text-base bg-slate-50 font-bold text-slate-800"></select>
+                            <button id="btn-mic-exercise" onclick="toggleVoiceInputExercise()" class="px-3 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-bold text-sm transition flex items-center gap-1.5 shadow flex-shrink-0" title="Pronuncia le vie in senso antiorario">
                                 <i class="fa-solid fa-microphone"></i> <span class="hidden sm:inline">Vocalizza</span>
                             </button>
                         </div>
@@ -3269,13 +3275,14 @@ async function loadAdminSegnalazioni() {
                 card.className = "relative bg-white border border-slate-200 rounded-xl p-4 shadow-sm hover:shadow-md transition flex flex-col justify-between";
                 card.innerHTML = `
                     <div>
-                        <div class="flex items-center gap-3.5 mb-2.5 pr-8">
+                        <div class="flex items-center gap-3.5 mb-2.5 pr-20">
                             ${statShield(s)}
                             <h3 class="font-bold text-base sm:text-lg text-slate-900 leading-snug">${s}</h3>
                         </div>
                         ${descHtml}
                     </div>
                     <button onclick="statFav(${i})" aria-label="Preferita" class="absolute top-2 right-2 w-8 h-8 rounded-full bg-white/80 border border-slate-200"><i class="fa-${fav ? 'solid text-amber-500' : 'regular text-slate-400'} fa-star"></i></button>
+                    <button onclick="NOTE.openStat(${i})" aria-label="Nota personale" class="absolute top-2 right-12 w-8 h-8 rounded-full bg-white/80 border border-slate-200"><i class="fa-${(window.NOTE && NOTE.has('stat:' + s)) ? 'solid text-amber-500' : 'regular text-slate-400'} fa-note-sticky"></i></button>
                 `;
                 container.appendChild(card);
             });
@@ -3400,7 +3407,7 @@ async function loadAdminSegnalazioni() {
                 const badgeClass = isSelected ? "border-amber-500 bg-amber-50 text-amber-900 shadow" : "border-slate-200 bg-slate-50 text-slate-800 hover:bg-slate-100";
                 const dotClass = hasCustom ? "bg-amber-500" : "bg-slate-400";
                 return `<button onclick="handleStreetClick('${item.name.replace(/'/g, "\\'")}', '${c.replace(/'/g, "\\'")}', ${item.id})" class="text-left px-3.5 py-2 rounded-xl border text-sm font-semibold transition flex items-center justify-between group ${badgeClass}">
-                    <span class="truncate pr-2">${c}</span>
+                    <span class="pr-2 break-words min-w-0 leading-snug">${c}</span>
                     <span class="w-2.5 h-2.5 rounded-full ${dotClass} flex-shrink-0"></span>
                 </button>`;
             }).join('');
@@ -3419,6 +3426,7 @@ async function loadAdminSegnalazioni() {
                     <div class="flex items-start justify-between gap-2 mb-4">
                         <h3 class="font-black text-2xl sm:text-3xl text-slate-900">${item.name}</h3>
                         <div class="flex gap-2 flex-shrink-0">
+                            <button onclick="NOTE.openPz(${item.id})" aria-label="Nota personale" class="w-10 h-10 rounded-xl border border-slate-300 bg-white"><i class="fa-${(window.NOTE && NOTE.has('pz:' + item.name)) ? 'solid text-amber-500' : 'regular text-slate-400'} fa-note-sticky"></i></button>
                             <button onclick="togglePzFlag('fav', ${item.id})" aria-label="Preferito" class="w-10 h-10 rounded-xl border border-slate-300 bg-white"><i class="fa-${pzIs('fav', item.id) ? 'solid text-amber-500' : 'regular text-slate-400'} fa-star"></i></button>
                             <button onclick="togglePzFlag('st', ${item.id})" aria-label="Segna come studiata" class="px-3 h-10 rounded-xl border text-xs font-bold ${pzIs('st', item.id) ? 'bg-emerald-500 text-white border-emerald-500' : 'bg-white text-slate-700 border-slate-300'}"><i class="fa-solid fa-circle-check mr-1"></i>${pzIs('st', item.id) ? 'Studiata' : 'Da studiare'}</button>
                         </div>
@@ -3932,6 +3940,8 @@ async function loadAdminSegnalazioni() {
             currentExPiazza = piazzeData[selectIndex];
             document.getElementById("ex-square-type").textContent = currentExPiazza.type;
             document.getElementById("ex-square-title").textContent = currentExPiazza.name;
+            { const tn = document.getElementById("ex-title-name"), tt = document.getElementById("ex-title-type");
+              if (tn) tn.textContent = currentExPiazza.name; if (tt) tt.textContent = currentExPiazza.type; }
             document.getElementById("exercise-feedback").textContent = "";
 
             assignedSlots = {};
@@ -4139,7 +4149,7 @@ async function loadAdminSegnalazioni() {
             exEnsureRowsBox().classList.toggle("hidden", !useRows);
             const isMobile = window.innerWidth < 640;
             const slotW = isMobile ? 115 : 145;
-            const slotH = isMobile ? 60 : 54;
+            const slotH = isMobile ? 68 : 60;
             const vp = document.getElementById("map-viewport");
             const { rx, ry } = exLayout(total, slotW, slotH, vp ? vp.clientWidth : 0, vp ? vp.clientHeight : 0, isMobile);
             const needW = 2 * rx + slotW + 24, needH = 2 * ry + slotH + 24;
@@ -4159,7 +4169,7 @@ async function loadAdminSegnalazioni() {
                 let inner = "", icon = "", stroke = "#f59e0b", op = ".2";
                 if (index === 0) {
                     cls += "bg-amber-600 border-amber-300 font-black ring-2 ring-amber-400 shadow-xl";
-                    inner = `<span class="truncate px-1"><i class="fa-solid fa-thumbtack text-amber-200 mr-1 text-[10px]"></i>${top}</span>`;
+                    inner = `<span class="px-1 leading-tight"><i class="fa-solid fa-thumbtack text-amber-200 mr-1 text-[10px]"></i>${top}</span>`;
                     op = ".5";
                 } else {
                     if (exWrongFlash === index) { cls += "bg-red-600 border-red-300 ring-2 ring-red-400 ex-shake"; stroke = "#ef4444"; op = ".7"; }
@@ -4589,7 +4599,7 @@ window.pzBuildList=function(list){
     let L=(piazzaSortKey(it.name)[0]||'#').toUpperCase();if(!/[A-Z]/.test(L))L='#';
     if(L!==cur){cur=L;letters.push(L);html+=`<div id="pz-l-${L}" class="text-xs font-black text-amber-600 pt-2">${L}</div>`;}
     const f=pzIs('fav',it.id),s=pzIs('st',it.id);
-    html+=`<div class="flex items-stretch gap-2"><button onclick="openPiazzaDetail(${it.id})" class="flex-1 min-w-0 text-left px-4 py-3 bg-white hover:bg-amber-50 border border-slate-200 hover:border-amber-500 rounded-xl transition flex items-center justify-between gap-3 shadow-sm"><span class="flex items-center gap-3 min-w-0"><span class="px-2.5 py-1 bg-amber-100 text-amber-900 rounded-lg font-extrabold text-[10px] sm:text-xs uppercase tracking-wider flex-shrink-0">${it.type}</span><span class="font-bold text-sm sm:text-base text-slate-900 truncate">${it.name}</span></span>${s?'<i class="fa-solid fa-circle-check text-emerald-500 flex-shrink-0"></i>':'<i class="fa-solid fa-chevron-right text-slate-400 text-xs flex-shrink-0"></i>'}</button><button onclick="togglePzFlag('fav',${it.id})" aria-label="Preferito" class="px-3 rounded-xl border border-slate-200 bg-white"><i class="fa-${f?'solid text-amber-500':'regular text-slate-400'} fa-star"></i></button></div>`;
+    html+=`<div class="flex items-stretch gap-2"><button onclick="openPiazzaDetail(${it.id})" class="flex-1 min-w-0 text-left px-4 py-3 bg-white hover:bg-amber-50 border border-slate-200 hover:border-amber-500 rounded-xl transition flex items-center justify-between gap-3 shadow-sm"><span class="flex items-center gap-3 min-w-0 text-left"><span class="px-2.5 py-1 bg-amber-100 text-amber-900 rounded-lg font-extrabold text-[10px] sm:text-xs uppercase tracking-wider flex-shrink-0">${it.type}</span><span class="font-bold text-sm sm:text-base text-slate-900 leading-snug break-words min-w-0">${it.name}</span></span>${s?'<i class="fa-solid fa-circle-check text-emerald-500 flex-shrink-0"></i>':'<i class="fa-solid fa-chevron-right text-slate-400 text-xs flex-shrink-0"></i>'}</button><button onclick="togglePzFlag('fav',${it.id})" aria-label="Preferito" class="px-3 rounded-xl border border-slate-200 bg-white"><i class="fa-${f?'solid text-amber-500':'regular text-slate-400'} fa-star"></i></button></div>`;
   });
   w.innerHTML=`<div class="flex flex-wrap items-center gap-2 mb-3"><span class="text-xs font-bold text-slate-600">Studiate ${done}/${piazzeData.length}</span>
    <button onclick="togglePzFav()" class="px-3 py-1.5 rounded-lg text-xs font-bold border ${pzOnlyFav?'bg-amber-500 text-white border-amber-500':'bg-white text-slate-800 border-slate-300'}"><i class="fa-solid fa-star mr-1"></i>Preferiti</button>
@@ -4989,8 +4999,9 @@ function readerSetup(box,sec,titleEl){
    <button class="rd-fsm ${b}" aria-label="Riduci testo">A−</button><button class="rd-fsp ${b}" aria-label="Ingrandisci testo">A+</button>
    <button class="rd-tocb hidden ${b}"><i class="fa-solid fa-list-ul"></i> Indice</button>
    <button class="rd-play px-2.5 py-1.5 rounded-lg text-xs font-bold bg-sky-600 text-white"><i class="fa-solid fa-volume-high"></i> Ascolta</button>
-   <button class="rd-fav ${b}" aria-label="Preferito"></button><button class="rd-done ${b}"></button><button class="rd-res hidden px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-white">Riprendi</button>`;
+   <button class="rd-fav ${b}" aria-label="Preferito"></button><button class="rd-note ${b}" aria-label="Nota personale"></button><button class="rd-done ${b}"></button><button class="rd-res hidden px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-white">Riprendi</button>`;
   box.insertBefore(bar,box.firstChild);
+  if(window.noteReaderBtn)noteReaderBtn(bar,sec,title,shown);
   const q=bar.querySelector('.rd-q'),cnt=bar.querySelector('.rd-c');let hits=[],cur=-1,fs=LS('milan_reader_fs',1);
   const applyFs=()=>{fs=Math.max(0,Math.min(RDS.length-1,fs));box.style.fontSize=RDS[fs];SV('milan_reader_fs',fs);};applyFs();
   bar.querySelector('.rd-fsm').onclick=()=>{fs--;applyFs();};bar.querySelector('.rd-fsp').onclick=()=>{fs++;applyFs();};
@@ -5717,6 +5728,352 @@ POS.loadCache();
 })();
 </script>
 <script>
+/* ===== NOTE PERSONALI + QUIZ PUNTI D'INTERESSE ===== */
+(function(){
+const $=id=>document.getElementById(id);
+const LS=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+const SV=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const esc=x=>String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const toast=m=>{if(window.showToast)window.showToast(m)};
+const low=x=>String(x).toLowerCase();
+const shuffle=a=>a.map(x=>[Math.random(),x]).sort((p,q)=>p[0]-q[0]).map(x=>x[1]);
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- NOTE PERSONALI ---------- */
+const NK='milan_notes_v1';
+const SEC={pz:'Piazze',stat:'Strade statali',reg:'Regolamenti',poi:"Punti d'interesse",perc:'Percorsi',cerc:'Cerchie'};
+const SEC_ORDER=['pz','perc','cerc','stat','reg','poi'];
+const allNotes=()=>LS(NK,{});
+const hasNote=k=>{const n=allNotes()[k];return !!(n&&String(n.x||'').trim());};
+const countNotes=()=>Object.keys(allNotes()).length;
+function putNote(key,sec,title,text){
+  const a=allNotes();
+  if(!String(text).trim())delete a[key];else a[key]={s:sec,t:title,x:text,d:Date.now()};
+  SV(NK,a);window.dispatchEvent(new Event('notes-changed'));
+}
+let cur=null,saveT=null;
+function edModal(){
+  let m=$('note-ed');if(m)return m;
+  m=document.createElement('div');m.id='note-ed';m.setAttribute('role','dialog');m.setAttribute('aria-label','Nota personale');
+  m.className='hidden fixed inset-0 bg-slate-900/80 flex items-center justify-center p-3';m.style.zIndex='70';
+  m.innerHTML=`<div class="bg-white w-full max-w-lg rounded-2xl shadow-2xl p-4 space-y-3 border border-slate-300">
+    <div class="flex items-start justify-between gap-2"><div class="min-w-0"><p id="note-ed-sec" class="text-[11px] font-black uppercase tracking-wider text-amber-600"></p><h3 id="note-ed-title" class="font-bold text-base text-slate-900 truncate"></h3></div>
+    <button onclick="NOTE.close()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold flex-shrink-0">Chiudi</button></div>
+    <textarea id="note-ed-text" rows="8" maxlength="4000" placeholder="Scrivi qui il tuo appunto..." class="w-full px-3 py-2.5 rounded-lg border border-slate-300 text-sm sm:text-base text-slate-900 bg-white" style="resize:vertical;min-height:140px"></textarea>
+    <div class="flex items-center justify-between gap-2"><span id="note-ed-st" class="text-xs font-bold text-emerald-600"></span>
+    <button onclick="NOTE.del()" class="px-3 py-1.5 rounded-lg border border-red-300 text-red-600 text-xs font-bold"><i class="fa-solid fa-trash mr-1"></i>Elimina nota</button></div></div>`;
+  document.body.appendChild(m);
+  $('note-ed-text').addEventListener('input',()=>{
+    if(!cur)return;$('note-ed-st').textContent='';clearTimeout(saveT);
+    saveT=setTimeout(flush,500);
+  });
+  return m;
+}
+function flush(){
+  clearTimeout(saveT);saveT=null;
+  if(!cur)return;
+  putNote(cur.key,cur.sec,cur.title,$('note-ed-text').value);
+  const st=$('note-ed-st');if(st)st.textContent=$('note-ed-text').value.trim()?'Salvata ✓':'';
+}
+function refreshBehind(){
+  try{
+    if($('tab-statali')&&!$('tab-statali').classList.contains('hidden')){const c=$('statali-list'),y=c?c.scrollTop:0;renderStatali();if(c)c.scrollTop=y;}
+    else if($('tab-enciclopedia')&&!$('tab-enciclopedia').classList.contains('hidden')&&typeof piazzaViewMode!=='undefined'&&piazzaViewMode==='detail'){renderEncyclopedia();}
+  }catch(e){}
+  updateNoteList();
+}
+
+window.NOTE={
+  has:hasNote,count:countNotes,
+  open(key,sec,title){
+    flush();cur={key,sec,title};
+    const m=edModal();
+    $('note-ed-sec').textContent=SEC[sec]||'Nota';$('note-ed-title').textContent=title;
+    const n=allNotes()[key];$('note-ed-text').value=n?n.x:'';$('note-ed-st').textContent='';
+    m.classList.remove('hidden');
+    setTimeout(()=>{try{$('note-ed-text').focus()}catch(e){}},60);
+  },
+  close(){
+    const m=$('note-ed');if(!m||m.classList.contains('hidden'))return;
+    flush();m.classList.add('hidden');cur=null;refreshBehind();
+  },
+  del(){
+    if(!cur)return;
+    if(!$('note-ed-text').value.trim()||confirm('Eliminare questa nota?')){
+      $('note-ed-text').value='';flush();this.close();
+    }
+  },
+  openStat(i){const n=(window._statView||[])[i];if(n)this.open('stat:'+n,'stat',n);},
+  openPz(id){const p=piazzeData.find(x=>x.id===id);if(p)this.open('pz:'+p.name,'pz',(p.type?p.type+' ':'')+p.name);},
+  openDoc(){
+    const t=($('percorso-detail-title')||{}).textContent;if(!t)return;
+    const sec=$('tab-cerchie')&&!$('tab-cerchie').classList.contains('hidden')?'cerc':'perc';
+    this.open(sec+':'+t.trim(),sec,t.trim());
+  },
+  openList(){
+    flush();
+    let m=$('note-list');
+    if(!m){
+      m=document.createElement('div');m.id='note-list';m.setAttribute('role','dialog');m.setAttribute('aria-label','Le mie note');
+      m.className='hidden fixed inset-0 bg-slate-900/80 flex items-center justify-center p-3';m.style.zIndex='60';
+      m.innerHTML=`<div class="bg-white w-full max-w-xl h-[90vh] rounded-2xl shadow-2xl flex flex-col overflow-hidden border border-slate-300">
+        <div class="bg-slate-900 text-white px-4 py-3 flex items-center justify-between gap-2"><h3 class="font-bold text-base"><i class="fa-solid fa-note-sticky text-amber-400 mr-2"></i>Le mie note <span id="note-list-n" class="text-slate-400 font-semibold"></span></h3>
+        <div class="flex items-center gap-2"><button onclick="NOTE.exportTxt()" class="px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-xs font-bold"><i class="fa-solid fa-download mr-1"></i>Esporta</button>
+        <button onclick="NOTE.closeList()" class="px-3 py-1.5 rounded-lg bg-slate-700 text-white text-xs font-bold">Chiudi</button></div></div>
+        <div class="p-3 border-b border-slate-200"><input id="note-list-q" type="search" placeholder="Cerca nelle note..." class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm text-slate-900 bg-white"></div>
+        <div id="note-list-body" class="flex-1 overflow-y-auto p-3 space-y-3 bg-slate-50"></div></div>`;
+      document.body.appendChild(m);
+      $('note-list-q').addEventListener('input',updateNoteList);
+    }
+    $('note-list-q').value='';m.classList.remove('hidden');updateNoteList();
+  },
+  closeList(){const m=$('note-list');if(m)m.classList.add('hidden');if(typeof renderHomeStats==='function')try{renderHomeStats()}catch(e){}},
+  open2(key){const n=allNotes()[key];if(n)this.open(key,n.s,n.t);},
+  exportTxt(){
+    const a=allNotes(),keys=Object.keys(a).filter(k=>String(a[k].x||'').trim());
+    if(!keys.length){toast('Non hai ancora scritto note');return;}
+    const d=new Date(),dd=d.toLocaleDateString('it-IT');
+    let out='LE MIE NOTE - Milano Taxi Trainer\nEsportate il '+dd+'\n';
+    SEC_ORDER.forEach(s=>{
+      const ks=keys.filter(k=>a[k].s===s).sort((x,y)=>String(a[x].t).localeCompare(String(a[y].t),'it',{numeric:true}));
+      if(!ks.length)return;
+      out+='\n==============================\n'+SEC[s].toUpperCase()+'\n==============================\n';
+      ks.forEach(k=>{out+='\n'+a[k].t+'\n'+'-'.repeat(Math.min(40,String(a[k].t).length))+'\n'+String(a[k].x).trim()+'\n';});
+    });
+    const blob=new Blob([out],{type:'text/plain;charset=utf-8'}),url=URL.createObjectURL(blob);
+    const l=document.createElement('a');l.href=url;l.download='Le_mie_note_Milano_Taxi.txt';document.body.appendChild(l);l.click();l.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),2000);
+    toast('Note esportate');
+  }
+};
+function updateNoteList(){
+  const m=$('note-list');if(!m||m.classList.contains('hidden'))return;
+  const a=allNotes(),q=low($('note-list-q').value.trim());
+  const keys=Object.keys(a).filter(k=>String(a[k].x||'').trim()&&(!q||low(a[k].t+' '+a[k].x).includes(q)));
+  $('note-list-n').textContent='('+Object.keys(a).filter(k=>String(a[k].x||'').trim()).length+')';
+  const body=$('note-list-body');
+  if(!keys.length){body.innerHTML=`<p class="text-center text-sm text-slate-500 py-10">${q?'Nessuna nota trovata.':'Non hai ancora scritto note.<br>Apri una piazza, una strada statale, un regolamento, un punto d\'interesse, un percorso o una cerchia e tocca l\'icona <b>Nota</b>.'}</p>`;return;}
+  body.innerHTML=SEC_ORDER.map(s=>{
+    const ks=keys.filter(k=>a[k].s===s).sort((x,y)=>String(a[x].t).localeCompare(String(a[y].t),'it',{numeric:true}));
+    if(!ks.length)return '';
+    return `<div><p class="text-[11px] font-black uppercase tracking-wider text-amber-600 mb-1.5">${SEC[s]}</p><div class="space-y-1.5">${ks.map(k=>{
+      const n=a[k],ex=String(n.x).replace(/\s+/g,' ').trim();
+      return `<button data-nk="${esc(k)}" class="w-full text-left px-3 py-2.5 bg-white border border-slate-200 hover:border-amber-500 rounded-xl"><span class="block font-bold text-sm text-slate-900 truncate">${esc(n.t)}</span><span class="block text-xs text-slate-600 mt-0.5">${esc(ex.length>110?ex.slice(0,110)+'…':ex)}</span></button>`;}).join('')}</div></div>`;
+  }).join('');
+  body.querySelectorAll('button[data-nk]').forEach(b=>b.onclick=()=>NOTE.open2(b.dataset.nk));
+}
+
+/* pulsante nota nella barra dei regolamenti e dei punti d'interesse (richiamato da readerSetup) */
+window.noteReaderBtn=function(bar,sec,title,shownTitle){
+  const btn=bar.querySelector('.rd-note');if(!btn)return;
+  const key=sec+':'+title;
+  const upd=()=>{if(!bar.isConnected){window.removeEventListener('notes-changed',upd);return;}const h=hasNote(key);btn.innerHTML=`<i class="fa-${h?'solid text-amber-500':'regular text-slate-500'} fa-note-sticky"></i> Nota`;};
+  btn.onclick=()=>NOTE.open(key,sec,shownTitle||title);
+  window.addEventListener('notes-changed',upd);upd();
+};
+
+/* pulsante nota nella finestra Percorsi/Cerchie */
+(function(){
+  const tb=$('btn-toggle-view')&&$('btn-toggle-view').parentNode;if(!tb)return;
+  const b=document.createElement('button');b.id='pc-note';b.setAttribute('aria-label','Nota personale');
+  b.className='px-3.5 py-2 text-white font-bold rounded-lg text-xs sm:text-sm transition flex items-center gap-1.5 shadow-sm bg-slate-700 hover:bg-slate-800';
+  b.onclick=()=>NOTE.openDoc();tb.appendChild(b);
+  const upd=()=>{const t=(($('percorso-detail-title')||{}).textContent||'').trim();const sec=$('tab-cerchie')&&!$('tab-cerchie').classList.contains('hidden')?'cerc':'perc';
+    const h=t&&hasNote(sec+':'+t);b.innerHTML=`<i class="fa-${h?'solid text-amber-400':'regular'} fa-note-sticky"></i> Nota`;};
+  upd();window.addEventListener('notes-changed',upd);
+  const t=$('percorso-detail-title');if(t)new MutationObserver(upd).observe(t,{childList:true,characterData:true,subtree:true});
+})();
+
+/* note nella ricerca globale (si aggiunge ai risultati) */
+(function(){
+  const o=window.openGlobalSearch;if(!o)return;let hooked=false;
+  window.openGlobalSearch=function(){
+    const r=o.apply(this,arguments);
+    const inp=$('gs-input');
+    if(inp&&!hooked){hooked=true;inp.addEventListener('input',()=>{
+      const q=low(inp.value.trim()),res=$('gs-results');const old=$('gs-notes');if(old)old.remove();
+      if(q.length<2||!res)return;
+      const a=allNotes(),ks=Object.keys(a).filter(k=>low(a[k].t+' '+a[k].x).includes(q)).slice(0,10);
+      if(!ks.length)return;
+      const w=document.createElement('div');w.id='gs-notes';w.className='mt-3 pt-3 border-t border-slate-200 space-y-1.5';
+      w.innerHTML='<p class="text-xs font-black uppercase tracking-wider text-slate-500">Nelle mie note</p>'+ks.map(k=>`<button data-nk="${esc(k)}" class="w-full text-left px-3 py-2.5 rounded-lg border border-slate-200 hover:bg-amber-50"><span class="text-[10px] font-extrabold uppercase text-amber-700">${esc(SEC[a[k].s]||'Nota')}</span> <span class="font-bold text-sm text-slate-900">${esc(a[k].t)}</span><span class="block text-xs text-slate-600 truncate">${esc(String(a[k].x).replace(/\s+/g,' '))}</span></button>`).join('');
+      res.appendChild(w);w.querySelectorAll('button').forEach(b=>b.onclick=()=>{closeGlobalSearch();NOTE.open2(b.dataset.nk);});
+    });}
+    return r;
+  };
+})();
+
+/* ---------- QUIZ PUNTI D'INTERESSE ---------- */
+const CATS=['Stazioni','Monumenti','Ospedali','Teatri','Strutture pubbliche','Uffici pubblici'];
+const STREET=/\b(Via|Viale|Piazza|Piazzale|Largo|Corso|Vicolo|Strada|Stradone|Galleria|Foro|Alzaia|Lungolago|Bastioni|Passaggio|Cavalcavia|Ripa)\b/i;
+const SEP=new RegExp('\\s+-\\s+|\\s*/\\s*(?=\\b(?:'+STREET.source.slice(3,-3)+')\\b)|,\\s*(?=\\b(?:'+STREET.source.slice(3,-3)+')\\b)','i');
+const norm=s=>String(s).replace(/\s+/g,' ').trim();
+const nt=e=>{const c=e.cloneNode(true);c.querySelectorAll('br').forEach(b=>b.replaceWith(' '));return norm(c.textContent);};
+const isAddr=t=>{if(t.length>150||/[.;:]\s/.test(t))return null;return t.match(STREET);};
+const kn=s=>low(s).replace(/[^a-z0-9àèéìòù]+/g,'');
+const STOPW=/\b(del|della|dello|dei|degli|delle|di|de|d|la|il|lo|le|gli|l|san|santa|sant|s)\b/g;
+const akey=a=>low(a).replace(/\bpiazzale\b/g,'piazza').replace(/[.'’]/g,' ').replace(STOPW,' ').replace(/[^a-z0-9àèéìòù]+/g,'');
+const skey=a=>akey(String(a).replace(/[0-9]+(\/?[a-z])?/gi,' '));
+const clash=(x,e)=>x.ak===e.ak||(x.sk===e.sk&&(!/\d/.test(x.addr)||!/\d/.test(e.addr)));
+function parseDoc(html,cat){
+  const box=document.createElement('div');box.innerHTML=html;
+  const els=[...box.querySelectorAll('p,li')].filter(e=>e.textContent.trim());
+  const used=new Set(),out=[];
+  els.forEach((el,i)=>{
+    const t=nt(el),m=isAddr(t);if(!m)return;
+    let name='',addr=t;
+    if(m.index===0){
+      const pv=i>0?nt(els[i-1]):'';
+      if(pv&&pv.length<110&&!isAddr(pv)&&!used.has(i-1)){name=pv;used.add(i-1);}
+    }else{
+      name=norm(t.slice(0,m.index)).replace(/[-–:,]+$/,'').trim();addr=t.slice(m.index);
+      if(name.length<3)name='';
+    }
+    if(!name||name.length>90)return;
+    const segs=addr.split(SEP).map(norm).filter(Boolean);
+    const tg=s=>{const x=s.match(/\((PS|OSP)\)/i);return x?x[1].toUpperCase():'';};
+    const cl=s=>norm(s.replace(/\([^)]*\)/g,'')).replace(/[,;]+$/,'');
+    let items=[];
+    if(segs.length===1)items.push({addr:cl(segs[0]),lab:''});
+    else if(segs.length===2){
+      const t0=tg(segs[0]),t1=tg(segs[1]);let ps=null,os=null;
+      if(t0==='PS'&&t1!=='PS'){ps=segs[0];os=segs[1];}
+      else if(t1==='PS'&&t0!=='PS'){ps=segs[1];os=segs[0];}
+      else if(t0==='OSP'&&t1!=='OSP'){os=segs[0];ps=segs[1];}
+      else if(t1==='OSP'&&t0!=='OSP'){os=segs[1];ps=segs[0];}
+      if(!ps||!os)return;
+      items=[{addr:cl(ps),lab:'PS'},{addr:cl(os),lab:'OSP'}];
+    }else return;
+    items.forEach(it=>{
+      if(!STREET.test(it.addr)||it.addr.length<5)return;
+      const e={cat,name,addr:it.addr};
+      if(it.lab==='PS'){e.hosp=name;e.lab='PS';e.name=name+' – Pronto soccorso';}
+      else if(it.lab==='OSP'){e.hosp=name;e.lab='OSP';e.name=/^Ospedale/i.test(name)?name:name+' – Ospedale';}
+      out.push(e);
+    });
+  });
+  return out;
+}
+let POI=null,loading=null;
+async function loadPoi(){
+  if(POI)return POI;if(loading)return loading;
+  loading=(async()=>{
+    const all=[];let fail=0;
+    for(const c of CATS){
+      try{
+        const r=await fetch(c.toLowerCase()+'.docx?'+Date.now());if(!r.ok)throw 0;
+        const res=await mammoth.convertToHtml({arrayBuffer:await r.arrayBuffer()});
+        all.push(...parseDoc(res.value||'',c));
+      }catch(e){fail++;}
+    }
+    if(fail===CATS.length){const cc=LS('milan_poi_cache',null);if(cc&&cc.length)all.push(...cc);}
+    else if(all.length){SV('milan_poi_cache',all);}
+    const seen=new Set(),uniq=[];
+    all.forEach(e=>{const k=kn(e.name)+'|'+kn(e.addr);if(seen.has(k))return;seen.add(k);e.id=k;e.nk=kn(e.name);e.ak=akey(e.addr);e.sk=skey(e.addr);uniq.push(e);});
+    const nameCount={};uniq.forEach(e=>{(nameCount[e.nk]=nameCount[e.nk]||new Set()).add(e.ak);});
+    uniq.forEach(e=>{e.uniqName=nameCount[e.nk].size===1;});
+    POI=uniq;loading=null;return POI;
+  })();
+  return loading;
+}
+const PE='milan_poi_errors',PS='milan_poi_stats';
+let Q=null,sc={ok:0,n:0},recent=[];
+function pm(){let m=$('poiq-modal');if(m)return m;m=document.createElement('div');m.id='poiq-modal';m.setAttribute('role','dialog');m.className='hidden fixed inset-0 bg-slate-900/80 flex items-center justify-center p-4';m.style.zIndex='55';document.body.appendChild(m);return m;}
+const BOX='bg-white w-full max-w-lg max-h-[92vh] overflow-y-auto rounded-2xl shadow-2xl p-5 space-y-4 border border-slate-300';
+window.POIQ={
+  async open(){
+    pm().classList.remove('hidden');
+    pm().innerHTML=`<div class="${BOX}"><p class="text-sm text-slate-600"><i class="fa-solid fa-spinner fa-spin mr-2"></i>Caricamento dei documenti...</p></div>`;
+    const data=await loadPoi();
+    if(!data||data.length<8){pm().innerHTML=`<div class="${BOX}"><p class="text-red-600 font-bold text-sm">Non riesco a leggere i documenti dei punti d'interesse. Controlla la connessione e riprova.</p><button onclick="POIQ.close()" class="px-4 py-2 bg-slate-800 text-white rounded-lg text-sm font-bold">Chiudi</button></div>`;return;}
+    this.menu();
+  },
+  menu(){
+    const data=POI,errs=LS(PE,{}),nErr=data.filter(e=>errs[e.id]).length,st=LS(PS,{ok:0,n:0});
+    const btn='w-full text-left px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 hover:bg-amber-50 hover:border-amber-500 font-bold text-sm text-slate-900 flex justify-between items-center';
+    pm().innerHTML=`<div class="${BOX}"><div class="flex justify-between items-center"><h3 class="font-bold text-base text-slate-900"><i class="fa-solid fa-circle-question text-amber-500 mr-2"></i>Quiz punti d'interesse</h3><button onclick="POIQ.close()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold">Chiudi</button></div>
+      <p class="text-xs text-slate-600">Domande miste: "Dove si trova...?" e "Cosa c'è in questo indirizzo?". Scegli da dove pescare le domande.</p>
+      ${st.n?`<p class="text-xs font-bold text-slate-500">Finora: ${st.ok} corrette su ${st.n} (${Math.round(st.ok*100/st.n)}%)</p>`:''}
+      <div class="space-y-2"><button onclick="POIQ.start('')" class="${btn}"><span>Tutte le categorie</span><span class="text-xs text-slate-500">${data.length}</span></button>
+      ${CATS.map(c=>{const n=data.filter(e=>e.cat===c).length;return n>=4?`<button onclick="POIQ.start('${c}')" class="${btn}"><span>${c}</span><span class="text-xs text-slate-500">${n}</span></button>`:'';}).join('')}
+      ${nErr?`<button onclick="POIQ.start('',true)" class="${btn} !border-red-300"><span><i class="fa-solid fa-rotate-left text-red-500 mr-2"></i>Ripasso errori</span><span class="text-xs text-red-600">${nErr}</span></button>`:''}</div></div>`;
+  },
+  start(cat,only){sc={ok:0,n:0};recent=[];Q={cat:cat||'',only:!!only};this.next();},
+  close(){const m=$('poiq-modal');if(m)m.classList.add('hidden');if(typeof renderHomeStats==='function')try{renderHomeStats()}catch(e){}},
+  next(){
+    const data=POI,errs=LS(PE,{});
+    let pool=Q.cat?data.filter(e=>e.cat===Q.cat):data;
+    const eList=pool.filter(e=>errs[e.id]);
+    let cand=(Q.only||(eList.length&&Math.random()<.4))&&eList.length?eList:pool;
+    let fresh=cand.filter(e=>!recent.includes(e.id));if(!fresh.length)fresh=cand;
+    const e=rnd(fresh);recent.push(e.id);if(recent.length>12)recent.shift();
+    const same=data.filter(x=>x.cat===e.cat);
+    const kind=(e.uniqName&&Math.random()<.5)?'where':'what';
+    let q,correct,opts,extra='';
+    if(kind==='where'){
+      if(e.lab==='PS')q=`Dove si trova il <b>Pronto soccorso</b> ${/^Ospedale/i.test(e.hosp)?'dell\'':'di '}<b>${esc(e.hosp)}</b>?`;
+      else if(e.lab==='OSP')q=/^Ospedale/i.test(e.hosp)?`Dove si trova l'<b>${esc(e.hosp)}</b>?`:`Dove si trova l'<b>Ospedale</b> di <b>${esc(e.hosp)}</b>?`;
+      else q=`Dove si trova <b>${esc(e.name)}</b>?`;
+      correct=e.addr;
+      const bad=x=>clash(x,e);
+      const pick=[];const seen=new Set([e.ak]);
+      [...shuffle(same),...shuffle(data)].forEach(x=>{if(pick.length>=3||bad(x)||seen.has(x.ak))return;seen.add(x.ak);pick.push(x.addr);});
+      opts=shuffle([correct,...pick]);
+    }else{
+      q=`Cosa si trova in <b>${esc(e.addr)}</b>?`;correct=e.name;
+      const pick=[];const seen=new Set([e.nk]);
+      [...shuffle(same),...shuffle(data)].forEach(x=>{if(pick.length>=3||clash(x,e)||seen.has(x.nk))return;seen.add(x.nk);pick.push(x.name);});
+      opts=shuffle([correct,...pick]);
+      const mates=data.filter(x=>x.ak===e.ak&&x.id!==e.id).map(x=>x.name);
+      if(mates.length)extra=`Allo stesso indirizzo c'è anche: ${mates.join(', ')}.`;
+    }
+    Q.cur={id:e.id,correct,opts,done:false,extra,kind,name:e.name,addr:e.addr};
+    pm().innerHTML=`<div class="${BOX}"><div class="flex justify-between items-center gap-2"><h3 class="font-bold text-base text-slate-900"><i class="fa-solid fa-circle-question text-amber-500 mr-2"></i>${Q.only?'Ripasso errori':'Quiz punti d\'interesse'}${Q.cat?' · '+esc(Q.cat):''}</h3><button onclick="POIQ.menu()" class="px-3 py-1.5 rounded-lg bg-slate-800 text-white text-xs font-bold flex-shrink-0">Esci</button></div>
+      <p class="text-xs font-bold text-slate-500">Corrette ${sc.ok} su ${sc.n}</p><p class="text-base sm:text-lg text-slate-900">${q}</p>
+      <div class="space-y-2">${opts.map((o,i)=>`<button id="poio-${i}" onclick="POIQ.ans(${i})" class="w-full text-left px-4 py-3 rounded-xl border border-slate-300 bg-slate-50 font-semibold text-sm sm:text-base text-slate-800">${esc(o)}</button>`).join('')}</div>
+      <div id="poiq-fb" class="hidden text-xs sm:text-sm text-slate-700"></div>
+      <div id="poiq-next" class="hidden flex justify-end"><button onclick="POIQ.next()" class="px-5 py-2.5 bg-amber-500 text-white rounded-lg text-sm font-bold">Avanti</button></div></div>`;
+  },
+  ans(i){
+    const c=Q.cur;if(!c||c.done)return;c.done=true;sc.n++;
+    const ok=c.opts[i]===c.correct;if(ok)sc.ok++;
+    const errs=LS(PE,{});
+    if(!ok)errs[c.id]={n:0};else if(errs[c.id]){errs[c.id].n++;if(errs[c.id].n>=2)delete errs[c.id];}
+    SV(PE,errs);const st=LS(PS,{ok:0,n:0});st.n++;if(ok)st.ok++;SV(PS,st);
+    c.opts.forEach((o,k)=>{const b=$('poio-'+k);b.disabled=true;if(o===c.correct)b.className=b.className.replace('bg-slate-50','bg-emerald-100 !border-emerald-500');else if(k===i)b.className=b.className.replace('bg-slate-50','bg-red-100 !border-red-500');});
+    const fb=$('poiq-fb');
+    const base=c.kind==='where'?`${c.name}: ${c.addr}.`:`${c.addr}: ${c.name}.`;
+    fb.textContent=(ok?'Esatto. ':'Risposta corretta: ')+base+(c.extra?' '+c.extra:'');fb.classList.remove('hidden');
+    $('poiq-next').classList.remove('hidden');
+  },
+  cur(){return Q&&Q.cur;},
+  errCount(){return POI?POI.filter(e=>LS(PE,{})[e.id]).length:Object.keys(LS(PE,{})).length;}
+};
+
+/* ---------- ingressi: scheda Punti d'interesse e Home ---------- */
+(function(){
+  const g=document.querySelector('#tab-punti-interesse .grid');
+  if(g&&!$('poi-quiz-bar')){
+    const d=document.createElement('div');d.id='poi-quiz-bar';d.className='flex flex-wrap gap-2 mb-4';
+    d.innerHTML=`<button onclick="POIQ.open()" class="px-4 py-2 rounded-lg bg-slate-800 text-white text-sm font-bold"><i class="fa-solid fa-circle-question mr-1.5"></i>Quiz punti d'interesse</button>
+      <button onclick="NOTE.openList()" class="px-4 py-2 rounded-lg bg-white border border-slate-300 text-slate-800 text-sm font-bold"><i class="fa-solid fa-note-sticky text-amber-500 mr-1.5"></i>Le mie note</button>`;
+    g.parentNode.insertBefore(d,g);
+  }
+  const _rhs=window.renderHomeStats;
+  if(_rhs)window.renderHomeStats=function(){
+    _rhs.apply(this,arguments);
+    const el=$('home-stats');if(!el)return;
+    const row=el.querySelector('.flex.flex-wrap.gap-2');if(!row)return;
+    const nErr=Object.keys(LS(PE,{})).length,nn=Object.keys(allNotes()).filter(k=>String(allNotes()[k].x||'').trim()).length;
+    row.insertAdjacentHTML('beforeend',`<button onclick="POIQ.open()" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-800"><i class="fa-solid fa-map-pin text-amber-500 mr-1"></i>Quiz punti d'interesse${nErr?` · ${nErr} errori`:''}</button>
+      <button onclick="NOTE.openList()" class="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-800"><i class="fa-solid fa-note-sticky text-amber-500 mr-1"></i>Le mie note${nn?` (${nn})`:''}</button>`);
+  };
+  try{renderHomeStats();}catch(e){}
+})();
+})();
+
+</script>
+<script>
 /* ===== Tasto INDIETRO di Android: chiude un livello alla volta; dalla Home serve un secondo tocco per uscire ===== */
 (function(){
   const $=id=>document.getElementById(id);
@@ -5740,6 +6097,9 @@ POS.loadCache();
     if(shown('admin-login-modal')){closeAdminLogin();return true;}
     if(shown('segnalazione-modal')){closeSegnalazioneModal();return true;}
     if(shown('note-legali-modal')){closeNoteLegaliModal();return true;}
+    if(shown('note-ed')){NOTE.close();return true;}
+    if(shown('note-list')){NOTE.closeList();return true;}
+    if(shown('poiq-modal')){POIQ.close();return true;}
     if(shown('gs-modal')){closeGlobalSearch();return true;}
     if(shown('pzq-modal')){closePzQuiz();return true;}
     if($('mem-ov')){closeMem();return true;}
