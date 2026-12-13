@@ -3565,8 +3565,10 @@ async function loadAdminSegnalazioni() {
 
                 if (bestMatchIndex !== -1) {
                     let matchedStreet = confluences[bestMatchIndex];
-                    let alreadyAssignedSlot = Object.keys(assignedSlots).find(key => assignedSlots[key] === matchedStreet);
-                    if (!alreadyAssignedSlot) {
+                    // Se la via confluisce più volte, si può assegnare finché restano copie libere
+                    const copiesInPiazza = confluences.filter((c, ci) => ci > 0 && c === matchedStreet).length;
+                    const copiesPlaced = Object.keys(assignedSlots).filter(key => assignedSlots[key] === matchedStreet).length;
+                    if (copiesPlaced < copiesInPiazza) {
                         let emptySlotIndex = -1;
                         for (let s = 1; s < confluences.length; s++) {
                             if (assignedSlots[s] === undefined) { emptySlotIndex = s; break; }
@@ -4205,8 +4207,13 @@ async function loadAdminSegnalazioni() {
             const poolContainer = document.getElementById("source-pool");
             poolContainer.className = "flex flex-wrap content-start gap-2 min-h-[88px] sm:min-h-[350px] max-h-[26vh] sm:max-h-[420px] overflow-y-auto p-2 bg-white border border-slate-200 rounded-lg";
             poolContainer.innerHTML = "";
-            const assignedValues = Object.values(assignedSlots);
-            const remaining = exPoolOrder.map(k => ({ street: confs[k], uniqueKey: k })).filter(it => !assignedValues.includes(it.street));
+            // Una via che confluisce più volte compare più volte: se ne toglie dall'elenco solo una per ogni posizionamento
+            const usedCount = {};
+            Object.values(assignedSlots).forEach(v => { usedCount[v] = (usedCount[v] || 0) + 1; });
+            const remaining = exPoolOrder.map(k => ({ street: confs[k], uniqueKey: k })).filter(it => {
+                if (usedCount[it.street] > 0) { usedCount[it.street]--; return false; }
+                return true;
+            });
             document.getElementById("pool-count").textContent = remaining.length;
             if (remaining.length === 0) {
                 poolContainer.innerHTML = `<p class="text-xs sm:text-sm text-slate-500 font-semibold p-2">Tutte le vie sono posizionate. Premi Verifica.</p>`;
@@ -4327,7 +4334,14 @@ async function loadAdminSegnalazioni() {
             for (let i = 1; i < confs.length; i++) { if (assignedSlots[i] !== confs[i]) wrong.push(i); }
             if (wrong.length === 0) { showToast("Hai già posizionato tutto correttamente."); return; }
             const i = wrong[Math.floor(Math.random() * wrong.length)];
-            Object.keys(assignedSlots).forEach(k => { if (assignedSlots[k] === confs[i]) delete assignedSlots[k]; });
+            // La via va al suo posto; se ne risultano posizionate più copie di quante ne confluiscono, si toglie una copia sbagliata
+            delete assignedSlots[i];
+            const totalCopies = confs.filter((c, idx) => idx > 0 && c === confs[i]).length;
+            let placedCopies = Object.keys(assignedSlots).filter(k => assignedSlots[k] === confs[i]).length;
+            for (const k of Object.keys(assignedSlots)) {
+                if (placedCopies + 1 <= totalCopies) break;
+                if (assignedSlots[k] === confs[i] && confs[k] !== confs[i] && !exLocked[k] && !exHintSlots[k]) { delete assignedSlots[k]; placedCopies--; }
+            }
             assignedSlots[i] = confs[i]; exHintSlots[i] = true; exHints++; exLastPlaced = i;
             lastVerificationResults = {}; selectedStreetForTap = null; exSelectedSlot = null;
             renderSlotsAndPool();
@@ -4905,13 +4919,58 @@ window.memShow=()=>{mem.shown=true;memRender();};
 window.memAns=ok=>{const i=mem.queue[mem.pos];if(ok)mem.known++;else mem.wrong.push(i);mem.pos++;mem.shown=false;memRender();};
 window.memRetryWrong=()=>{mem={queue:mem.wrong.slice(),pos:0,wrong:[],known:0,shown:false,full:false};memRender();};
 
+/* ===== Punti d'interesse: pulsante "Naviga" (solo Google Maps) sugli indirizzi del documento ===== */
+const STREET=/\b(Via|Viale|Piazza|Piazzale|Largo|Corso|Vicolo|Strada|Stradone|Galleria|Foro|Alzaia|Lungolago|Bastioni|Passaggio|Cavalcavia|Ripa)\b/i;
+function poiNav(box){
+  if(box.querySelector('.poi-nav')||box.querySelector('.fa-spinner')||box.querySelector('.text-red-500'))return;
+  const els=[...box.querySelectorAll('p,li')].filter(e=>!e.closest('.rd-bar,.rd-toc,.poi-nav')&&e.textContent.trim());
+  const norm=s=>s.replace(/\s+/g,' ').trim();
+  const isAddr=(t)=>{if(t.length>150||/[.;:]\s/.test(t))return null;const m=t.match(STREET);return m?m:null;};
+  els.forEach((el,i)=>{
+    const t=norm(el.textContent),m=isAddr(t);if(!m)return;
+    let name='',addr=t;
+    if(m.index===0){
+      const pv=i>0?norm(els[i-1].textContent):'';
+      if(pv&&pv.length<110&&!isAddr(pv)&&!els[i-1].dataset.navDone)name=pv;
+    }else{
+      name=norm(t.slice(0,m.index)).replace(/[-–:,]+$/,'').trim();addr=t.slice(m.index);
+      if(name.length<3)name='';
+    }
+    const segs=addr.split(/\s+-\s+/).map(norm).filter(Boolean);
+    const multi=segs.length>1;
+    const wrap=document.createElement('div');wrap.className='poi-nav flex flex-wrap gap-2 mt-1 mb-2';wrap.setAttribute('contenteditable','false');
+    segs.forEach(seg=>{
+      const tags=[...seg.matchAll(/\(([^)]*)\)/g)].map(x=>x[1].trim());
+      const ps=tags.find(x=>/^PS$/i.test(x)),os=tags.find(x=>/^OSP$/i.test(x));
+      const extras=tags.filter(x=>!/^(PS|OSP)$/i.test(x));
+      let clean=norm(seg.replace(/\([^)]*\)/g,''));
+      if(!clean||!STREET.test(clean))return;
+      let city=', Milano';
+      if(/[–—]/.test(clean)){clean=clean.replace(/\s*[–—]\s*/,', ');city='';}
+      const q=[(!multi&&name)?name:'',clean,extras.join(' ')].filter(Boolean).join(', ')+city;
+      const lab=ps?'Pronto soccorso':os?'Ospedale':(multi?clean.replace(/\s+\d.*$/,''):'');
+      const a=document.createElement('a');
+      a.href='https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent(q)+'&travelmode=driving';
+      a.target='_blank';a.rel='noopener';
+      a.className='inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow no-underline';
+      a.innerHTML='<i class="fa-solid fa-diamond-turn-right"></i>';
+      a.appendChild(document.createTextNode('Naviga'+(lab?' · '+lab:'')));
+      a.setAttribute('aria-label','Naviga con Google Maps'+(lab?': '+lab:'')+' verso '+clean);
+      wrap.appendChild(a);
+    });
+    if(!wrap.children.length)return;
+    el.dataset.navDone='1';
+    if(el.tagName==='LI')el.appendChild(wrap);else el.after(wrap);
+  });
+}
+
 /* ===== Lettore Regolamenti e Punti d'interesse ===== */
 const RDS=['14px','16px','18px','20px','23px'];
 function clearMarks(box){box.querySelectorAll('mark.rd-hit').forEach(m=>{const p=m.parentNode;p.replaceChild(document.createTextNode(m.textContent),m);p.normalize();});}
 function markAll(box,q){
   clearMarks(box);if(q.length<2)return[];
   const src=q.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),re=new RegExp(src,'gi'),t=new RegExp(src,'i');
-  const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT,{acceptNode:n=>(n.parentNode.closest('.rd-bar,.rd-toc')||!t.test(n.nodeValue))?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
+  const w=document.createTreeWalker(box,NodeFilter.SHOW_TEXT,{acceptNode:n=>(n.parentNode.closest('.rd-bar,.rd-toc,.poi-nav')||!t.test(n.nodeValue))?NodeFilter.FILTER_REJECT:NodeFilter.FILTER_ACCEPT});
   const nodes=[];while(w.nextNode())nodes.push(w.currentNode);
   nodes.forEach(n=>{const txt=n.nodeValue;let last=0,m;const fr=document.createDocumentFragment();re.lastIndex=0;
     while((m=re.exec(txt))){if(m.index>last)fr.appendChild(document.createTextNode(txt.slice(last,m.index)));const mk=document.createElement('mark');mk.className='rd-hit';mk.style.cssText='background:#fde68a;color:#0f172a';mk.textContent=m[0];fr.appendChild(mk);last=m.index+m[0].length;if(!m[0].length)re.lastIndex++;}
@@ -4947,7 +5006,7 @@ function readerSetup(box,sec,titleEl){
   pb.onclick=()=>{
     if(pb.dataset.on==='1'){stopAllAudioEngine();pb.dataset.on='0';return;}
     if(!('speechSynthesis' in window)){toast('Sintesi vocale non supportata');return;}
-    stopAllAudioEngine();const cl=box.cloneNode(true);cl.querySelectorAll('.rd-bar,.rd-toc').forEach(x=>x.remove());
+    stopAllAudioEngine();const cl=box.cloneNode(true);cl.querySelectorAll('.rd-bar,.rd-toc,.poi-nav').forEach(x=>x.remove());
     const parts=chunks(shown+'. '+cl.textContent),tok=rdTok;let i=0;pb.dataset.on='1';pb.innerHTML='<i class="fa-solid fa-stop"></i> Ferma';
     const next=()=>{if(tok!==rdTok)return;if(i>=parts.length){pb.dataset.on='0';pb.innerHTML='<i class="fa-solid fa-volume-high"></i> Ascolta';return;}const u=new SpeechSynthesisUtterance(parts[i++]);u.lang='it-IT';u.rate=.95;u.onend=next;u.onerror=()=>{};speechSynthesis.speak(u);};next();};
   const fb=bar.querySelector('.rd-fav'),db=bar.querySelector('.rd-done');
@@ -4961,7 +5020,7 @@ function readerSetup(box,sec,titleEl){
 [['regolamento-content-box','reg','regolamento-detail-title'],['poi-content-box','poi','poi-detail-title']].forEach(([bid,sec,tid])=>{
   const box=$(bid);if(!box)return;let st;
   box.addEventListener('scroll',()=>{if(!box._rdKey||Date.now()-box._rdT0<500)return;clearTimeout(st);st=setTimeout(()=>{const mx=box.scrollHeight-box.clientHeight;if(mx<=0)return;const p=LS('milan_reader_pos',{});p[box._rdKey]=Math.round(box.scrollTop/mx*1000)/1000;SV('milan_reader_pos',p);},400);});
-  new MutationObserver(()=>{if(box.querySelector('.fa-spinner')){box._rdKey=null;return;}readerSetup(box,sec,$(tid));}).observe(box,{childList:true});
+  new MutationObserver(()=>{if(box.querySelector('.fa-spinner')){box._rdKey=null;return;}readerSetup(box,sec,$(tid));if(sec==='poi')poiNav(box);}).observe(box,{childList:true});
 });
 
 /* ===== Punti d'interesse: segni su preferiti/letti ===== */
